@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>No Reflection</title>
+<link rel="icon" href="data:,">
+<style>/*FONTS*/
+/*CSS*/</style>
+</head>
+<body>
+<canvas id="c" aria-label="Game view"></canvas>
+<div id="vig" aria-hidden="true"></div>
+<div id="fade" class="on" aria-hidden="true"></div>
+
+<div id="hud" hidden>
+  <div id="clock">02:13</div>
+  <button id="pbtn" type="button" aria-label="Pause">Pause</button>
+  <div id="radio" aria-hidden="true">
+    <div class="rw" id="r-in"><span>Received</span><i></i><i></i></div>
+    <div class="rw" id="r-out"><span>Sent</span><i></i><i></i></div>
+  </div>
+  <div id="says"><p id="recv" aria-live="polite"></p><p id="cap" aria-live="polite"></p><p id="hint" aria-live="polite"></p></div>
+  <div id="stick"><b id="knob"></b></div>
+  <button id="sbtn" type="button" aria-label="Signal lamp"><b></b></button>
+</div>
+
+<main id="warn" class="scr">
+  <div class="col">
+    <h2>Before you start</h2>
+    <p>This game has <strong>slow pulsing lights</strong> in a dark scene. They fade in and out about once a second and never strobe.</p>
+    <p>It is a quiet, sad story about being lost at sea. There are no jump scares and no sudden loud sounds.</p>
+    <label class="opt"><input type="checkbox" id="o-red"><span><b>Reduced effects</b>Lights stay steady. A soft ring spreads out instead of each blink.</span></label>
+    <label class="opt vol"><span><b>Volume</b></span><input type="range" id="o-vol" min="0" max="100" step="5"></label>
+    <button id="w-go" class="go" type="button">Continue</button>
+  </div>
+</main>
+
+<main id="title" class="scr" hidden>
+  <div class="tt"><h1>No Reflection</h1><div class="menu"><button id="t-go" class="mi" data-t="Begin" type="button">Begin</button><button id="t-cr" class="mi" data-t="Credits" type="button">Credits</button></div></div>
+</main>
+
+<div id="pause" class="scr" role="dialog" aria-label="Paused" hidden>
+  <div class="col">
+    <h2>Paused</h2>
+    <button class="ln" id="p-go" type="button">Resume</button>
+    <button class="ln" id="p-buoy" type="button">Return to the last buoy</button>
+    <button class="ln" id="p-new" type="button">Restart from the beginning</button>
+    <label class="opt"><input type="checkbox" id="p-red"><span><b>Reduced effects</b>Steady lights, soft rings.</span></label>
+    <label class="opt vol"><span><b>Volume</b></span><input type="range" id="p-vol" min="0" max="100" step="5"></label>
+    <dl class="keys"><dt>Steer</dt><dd>W A S D, arrow keys, or left thumb</dd><dt>Signal</dt><dd>Space, click, or right thumb</dd><dt>Two taps</dt><dd>Blink twice</dd><dt>Hold</dt><dd>Lamp out</dd></dl>
+  </div>
+</div>
+
+<div id="credits" class="scr" role="dialog" aria-label="Credits" hidden>
+  <div class="col">
+    <h2>Credits</h2>
+    <p>Made for the jam <em>The Light Blinks Twice</em>, December 2026.</p>
+    <p><b>Concept and direction</b><br>luongcongduy97</p>
+    <p><b>Generative AI</b><br>Claude (Anthropic) wrote the game code, shaders, procedural models, synthesised sound and in-game text from the author's design. No AI-generated image or audio files are used.</p>
+    <p><b>Open source</b><br>three.js, MIT License<br>Libre Caslon Text and Cutive Mono, SIL Open Font License 1.1</p>
+    <button class="go" id="c-back" type="button">Back</button>
+  </div>
+</div>
+
+<div id="end" class="scr" hidden>
+  <div class="col ec"><p id="e-k"></p><h2 id="e-t"></h2><div class="menu"><button class="mi" id="e-again" data-t="Return to the last buoy" type="button">Return to the last buoy</button><button class="mi" id="e-new" data-t="Start again" type="button">Start again</button><button class="mi" id="e-cr" data-t="Credits" type="button">Credits</button></div></div>
+</div>
+<script>/*JS*/</script>
+</body>
+</html>
