@@ -12,7 +12,7 @@
 | Mobile friendly | Yes, any orientation (landscape is best) |
 | Price | Free, no payments |
 | Genre | Adventure |
-| Tags | atmospheric, short, mystery, sea, 3d, singleplayer, multiple-endings, narrative |
+| Tags | atmospheric, short, mystery, sea, 3d, singleplayer, multiple-endings, narrative, asmr |
 | AI disclosure | Yes: code, graphics, sound, text and dialog |
 | Cover image | `itch/cover.png` (630 x 500) |
 | Screenshots | `itch/screen-1.png` to `itch/screen-5.png` |
@@ -74,4 +74,4 @@ Made for **The Light Blinks Twice** jam, December 2026.
 
 ### Technical notes
 
-Runs in the browser with WebGL 2 (current Chrome, Edge, Firefox or Safari). Headphones recommended. The sea, the boat's wake, the swinging lantern, the pennant and the bells on the buoys are simulated live, so no two crossings are quite the same. If it runs slowly, the game lowers its own resolution and effects.
+Runs in the browser with WebGL 2 (current Chrome, Edge, Firefox or Safari). **Headphones recommended**: the sound is made for them. Water, timber, rope, rain on the deck and the click of your lamp are placed around your head, quiet and close, and follow what the boat is doing. The sea, the boat's wake, the swinging lantern, the pennant and the bells on the buoys are simulated live, so no two crossings are quite the same. If it runs slowly, the game lowers its own resolution and effects.

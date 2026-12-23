@@ -23,7 +23,7 @@ No AI image generator, AI music generator or AI voice was used. The game contain
 
 ## Reused general-purpose technology
 
-- The way the sound engine is set up (a limiter, looped brown noise, slow oscillators that move the filters) and the handling of a hidden tab follow ideas from the author's own earlier browser project, "Aquarium Simulator". No story, level, character, picture or sound from that project is used here. The water, the reflections and all shaders were written new for this jam.
+- The first version of the sound engine (a limiter, looped noise, slow oscillators that move the filters) and the handling of a hidden tab followed ideas from the author's own earlier browser project, "Aquarium Simulator". The sounds and the mixer were written anew for version 1.3. No story, level, character, picture or sound from that project is used here. The water, the reflections and all shaders were written new for this jam.
 - The way the models are put together (lofted hulls, swept and bevelled timbers, many parts merged into one mesh with wear and shade stored on the vertices, tileable surfaces computed by code) follows the modelling methods of the same "Aquarium Simulator". The kit and every model here were written new for this game; no model or texture was copied.
 
 ## Published methods used
@@ -34,6 +34,10 @@ The code for these was written new for this game; the ideas come from open resea
 - The simulated water around the boat, where every wavelength travels at its true speed: J. Tessendorf's work on interactive waves with a spectral solver.
 - Turning waves too small to see into roughness: Bruneton, Neyret and Holzschuch, "Real-time Realistic Ocean Lighting and Seamless Transitions from Geometry to BRDF"; Olano and Baker, "LEAN Mapping".
 - Glare in small steps: J. Jimenez, "Next Generation Post Processing in Call of Duty: Advanced Warfare", SIGGRAPH 2014.
+- Water made of single air bubbles, each with its own size, pitch and place: M. Minnaert's formula for a ringing bubble; K. van den Doel, "Physically Based Models for Liquid Sounds".
+- Creaking wood and rope, a surface that sticks and slips and makes the timber ring: the creaking door in A. Farnell, "Designing Sound".
+- A different sound in each ear: R. S. Woodworth's delay around a round head; C. P. Brown and R. O. Duda, "A Structural Model for Binaural Sound Synthesis".
+- What makes a sound pleasant up close (dark, soft, near, slowly repeating, little music): "Sensory determinants of the autonomous sensory meridian response (ASMR)", PeerJ 2017; "Sound Quality Factors Inducing the Autonomous Sensory Meridian Response", Audiology Research 2022; "Deep, soft, and dark sounds induce autonomous sensory meridian response", bioRxiv.
 
 ## Open source
 
