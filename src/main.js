@@ -6,6 +6,7 @@ import { sea, makeWater } from './water.js';
 import { C, foam, makeSky, Section, makeBeacon, makeBuoy, makeBoat, makeHarbor } from './world.js';
 import { makeFx } from './fx.js';
 import { makePost } from './post.js';
+import { bake } from './surfaces.js';
 import { audio } from './audio.js';
 
 const $ = id => document.getElementById(id), DBG = /[?&]debug/.test(location.search);
@@ -20,6 +21,7 @@ catch (e) { document.body.innerHTML = '<main class="scr"><div class="col"><h2>Th
 renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.autoClear = true; renderer.setClearColor(0x000000, 1);
 const scene = new THREE.Scene(); scene.fog = new THREE.FogExp2(C.fog.clone(), .011);
 const cam = new THREE.PerspectiveCamera(55, 1, .3, 1400); cam.layers.enable(1); cam.layers.enable(2);
+bake(renderer); canvas.addEventListener('webglcontextrestored', () => bake(renderer));
 const post = makePost(renderer), water = makeWater(scene, C), sky = makeSky(scene), glow = makeGlow(scene, C), fx = makeFx(scene, C);
 const hemi = new THREE.HemisphereLight(0xa9ccd8, 0x101b20, .8), moon = new THREE.DirectionalLight(0xb4d3e4, 1.0); moon.position.set(-60, 70, -40);
 const pl1 = new THREE.PointLight(0xffb562, 0, 26, 1.5), pl2 = new THREE.PointLight(0xffb562, 0, 46, 1.5); scene.add(hemi, moon, pl1, pl2); for (const l of [hemi, moon, pl1, pl2]) l.layers.enableAll();
@@ -41,7 +43,7 @@ const FK = [{ xs: [-34, 34], bd: 40, ld: 190, w: 66 }, { xs: [-56, 0, 56], bd: 7
   if (i) { for (const q of [-1, 1]) { s.row(q * 28, L - 26, q * 28, L + 6, 8, 3.6, .55); s.row(q * 34, 14, q * 94, 96, 10, 5.5, 1.2); s.row(q * 95, 104, q * 92, L + 14, 13, 6.5, 1.3); } }
   else { s.row(0, L - 34, 0, L + 6, 8, 3.8, .6); for (const q of [-1, 1]) s.row(q * 73, 6, q * 66, L + 12, 14, 6.5, 1.3); }
   return f; });
-const S3 = new Section(scene, 88), HB = makeHarbor(S3), S3B = [[9, 62], [-15, 208], [-9, 309]], cb = S3B.map(() => makeBuoy(scene)), sb = S1B.map(() => makeBuoy(scene));
+const S3 = new Section(scene, 88), HB = makeHarbor(S3), S3B = [[9, 62], [-15, 208], [-9, 309]], cb = S3B.map(() => makeBuoy(scene)), sb = S1B.map(() => makeBuoy(scene)); LH.bulb = HB.bulb;
 for (const q of [-1, 1]) { S3.row(q * 32, 12, q * 60, 60, 11, 4.5); S3.row(q * 66, 70, q * 74, 300, 32, 4.5, .8); }
 const secs = [S1, ...FK.map(f => f.s), S3]; let sec = S1;
 const D = () => sec.z0 - B.z, near = (b, r) => Math.hypot(b.g.position.x - B.x, b.g.position.z - B.z) < r;
@@ -221,8 +223,8 @@ function step(dt) {
 function draw(dt) {
   camera(dt); const f = scene.fog; f.density = E.fogD; f.color.copy(FOG0).lerp(FOG1, E.clear); C.fog.copy(f.color); C.zen.copy(ZEN0).lerp(ZEN1, E.clear); sky.U.uH.value = mix(.5, .16, E.clear); sky.SU.uK.value = E.stars * (own.on > .3 ? .8 : 1.1); sky.SU.uT.value = sky.U.uT.value = fx.U.uT.value = G.t; sky.U.uG.value = mix(1, 1.35, E.clear); fx.U.uCam.value.copy(cam.position); fx.U.uK.value = mix(1, .16, E.clear); G.lampFog = E.lf; G.haze = E.haze;
   const see = own.on > .3 ? E.veil : mix(1, E.veil, own.on), calm = mix(1, .03, ss(.28, .8, E.rough)); glow(G, cam.position, water.uL, l => (FK.some(q => q.b.some(b => b.lamp === l)) ? see * (G.wrong[FK.findIndex(q => q.s === sec)] > 1 ? 1.7 : 1) : 1) * calm);
-  const U = water.U; U.uCam.value.copy(cam.position); U.uD.value = E.fogD; U.uT.value = G.t; U.uRough.value = E.rough; foam.value = .35 + E.rough * .9; U.uMir.value = E.mir;
-  pl1.position.set(own.x, own.y + .1, own.z); pl1.intensity = own.level * 13; let bl = null, bs = 0; for (const l of lamps) if (l !== own && l !== LH && l.level > .02) { const s = l.level / (30 + Math.hypot(l.x - B.x, l.z - B.z)); if (s > bs) { bs = s; bl = l; } } if (bl) { pl2.position.set(bl.x, bl.y, bl.z); pl2.intensity = bl.level * 60; } else pl2.intensity = 0;
+  const U = water.U; U.uCam.value.copy(cam.position); U.uD.value = E.fogD; U.uT.value = G.t; U.uRough.value = E.rough; foam.value = .15 + E.rough * 1.05; U.uMir.value = E.mir;
+  pl1.position.set(own.x, own.y + .1, own.z); pl1.intensity = own.level * 13; let bl = null, bs = 0; for (const l of lamps) if (l !== own && l !== LH && l.level > .02) { const s = l.level / (30 + Math.hypot(l.x - B.x, l.z - B.z)); if (s > bs) { bs = s; bl = l; } } if (bl) { pl2.position.set(bl.x, bl.y, bl.z); pl2.intensity = bl.level * (bl === fisher.lamp ? 17 : 60); } else pl2.intensity = 0;
   // own boat in the mirror: only once the lamp is out for good
   const me = E.me > .01; if (me) { water.mc.layers.enable(3); for (const n in boat.mt) { boat.mt[n].transparent = true; boat.mt[n].opacity = E.me; } } else water.mc.layers.disable(3); sky.SU.uS.value = starPx * .62; water.mirror(renderer, cam, me ? -.35 : .03); sky.SU.uS.value = starPx; if (me) for (const n in boat.mt) { boat.mt[n].transparent = false; boat.mt[n].opacity = 1; }
   renderer.setRenderTarget(post.main); renderer.render(scene, cam); post.U.e.value = E.exp; post.U.g.value = opt.reduced ? .3 : 1; post.U.s.value = opt.reduced ? 0 : (G.t * 60 | 0) % 97 * 3.1; post.run();
@@ -249,5 +251,5 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) pause
 let crFrom = null; const credits = f => { crFrom = f; show('credits', true); $('c-back').focus({ preventScroll: true }); }; $('t-cr').onclick = () => credits('t-cr'); $('e-cr').onclick = () => credits('e-cr'); $('c-back').onclick = () => { show('credits', false); crFrom && $(crFrom).focus({ preventScroll: true }); };
 function endCard(e) { hush(); $('e-k').textContent = e === 'a' ? 'Ending: two blinks' : 'Ending: lamp out'; $('e-t').textContent = e === 'a' ? 'You came home.' : 'They came home.'; show('hud', false); $('end').className = 'scr ' + e; show('end', true); }   // no autofocus: a last tap on Space must not press a button
 $('e-again').onclick = () => enter({ ch: 'mouth', i: 0 }); $('e-new').onclick = () => enter({ ch: 'start', i: 0 });
-initInput(canvas, $('stick'), $('knob'), $('sbtn')); resize(); requestAnimationFrame(t => { last = t; frame(t); });
+initInput(canvas, $('stick'), $('knob'), $('sbtn')); resize(); $('w-go').disabled = false; $('w-go').textContent = 'Continue'; requestAnimationFrame(t => { last = t; frame(t); });
 if (DBG) window.NR = { scene, fs: () => FS, G, B, E, ET, FK, S1, S3, HB, own, LH, lamps, input, rig, cam, sea, renderer, D, enter, step, draw, say, get sec() { return sec; }, get scale() { return scale; } };

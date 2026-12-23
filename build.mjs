@@ -11,8 +11,8 @@ const fonts = [
   face('Cutive Mono', 'normal', font('cutive-mono', 'cutive-mono-latin-400-normal.woff2')),
 ].join('\n');
 const r = await build({ entryPoints: ['src/main.js'], bundle: true, minify: true, format: 'iife', target: ['es2020'], write: false, legalComments: 'inline' });
-const js = r.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
-const html = f('src/index.html').toString().replace('/*FONTS*/', () => fonts).replace('/*CSS*/', () => f('src/style.css').toString()).replace('/*JS*/', () => js);
+const js = r.outputFiles[0].text.replace(/<\/script/gi, '<\\/script'), late = `setTimeout(()=>{${js}},30)`;   // the first screen is on show while the models are being built
+const html = f('src/index.html').toString().replace('/*FONTS*/', () => fonts).replace('/*CSS*/', () => f('src/style.css').toString()).replace('/*JS*/', () => late);
 rmSync('dist', { recursive: true, force: true }); mkdirSync('dist');
 writeFileSync('dist/index.html', html);
 for (const x of ['CREDITS.md', 'THIRD_PARTY_LICENSES.txt']) try { copyFileSync(x, 'dist/' + x); } catch {}

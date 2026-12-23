@@ -68,7 +68,7 @@ This game was made with generative AI. The author wrote the concept, story outli
 - Code, models, sound and text: Claude (Anthropic), from the author's design
 - three.js 0.188.0, MIT License
 - Libre Caslon Text and Cutive Mono, SIL Open Font License 1.1
-- The sound engine setup follows ideas from the author's earlier project "Aquarium Simulator". No content from it is used.
+- The sound engine setup and the way the 3D models are assembled in code follow ideas from the author's earlier project "Aquarium Simulator". No content from it is used.
 
 Made for **The Light Blinks Twice** jam, December 2026.
 

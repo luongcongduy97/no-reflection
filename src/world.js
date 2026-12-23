@@ -1,13 +1,14 @@
-// Sky, rocks, beacons, buoys, boats and the harbor. All shapes are built here from code; there are no model files.
+// Sky, the sections of the route, beacons and bell buoys. All shapes are built here from code; there are no model files.
 import * as THREE from 'three';
 import { TAU, rng, cl } from './util.js';
 import { Lamp } from './lamps.js';
-export const C = { amber: new THREE.Color(0xff9c3a), fog: new THREE.Color(0x213842), zen: new THREE.Color(0x0b1820), deep: new THREE.Color(0x040c11), rock: 0x1b2529, wood: 0x3a2f27, iron: 0x23292c };
-const lam = (c, o = {}) => new THREE.MeshLambertMaterial({ color: c, ...o });
-export const M = { rock: lam(0x2b373c, { flatShading: true }), wood: lam(0x4a3b30, { flatShading: true }), dark: lam(0x1d2427, { flatShading: true }), wall: lam(0x3a4448, { flatShading: true }), stone: lam(0x39444a, { flatShading: true }), roof: lam(0x1c2326, { flatShading: true }), white: lam(0x8b9896, { flatShading: true }) };
-export const foam = { value: 1 };
-for (const k of ['rock', 'stone']) { M[k].onBeforeCompile = q => { q.uniforms.uFoam = foam; q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;').replace('#include <project_vertex>', '#include <project_vertex>\nvWp=(modelMatrix*vec4(transformed,1.)).xyz;');
-  q.fragmentShader = q.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;uniform float uFoam;').replace('#include <color_fragment>', '#include <color_fragment>\nfloat wy=vWp.y+.12*sin(vWp.x*1.7)+.1*sin(vWp.z*2.3);diffuseColor.rgb*=mix(.42,1.,smoothstep(.15,1.3,wy));diffuseColor.rgb+=vec3(.085,.11,.115)*uFoam*exp(-pow((wy-.13)/.09,2.));'); }; }
+import { G as SU0, M, L, foam } from './surfaces.js';
+import { Kit, v3, at, aim, sm, fb, box, beam, tube, rod, curve, lathe, torus, ball } from './kit.js';
+import { P, light, tyre, toGeo } from './props.js';
+import { rockMesh, NV } from './rocks.js';
+export { foam }; export { makeBoat } from './boat.js'; export { makeHarbor } from './harbor.js';
+export const C = { amber: new THREE.Color(0xff9c3a), fog: new THREE.Color(0x213842), zen: new THREE.Color(0x0b1820), deep: new THREE.Color(0x040c11) };
+SU0.uSky.value = C.fog; SU0.uZen.value = C.zen;   // wet and polished surfaces mirror the same sky
 export function makeSky(scene) {
   const U = { uF: { value: C.fog }, uZ: { value: C.zen }, uH: { value: .5 }, uG: { value: 1 }, uT: { value: 0 } };
   const m = new THREE.ShaderMaterial({ uniforms: U, side: THREE.BackSide, depthWrite: false, depthTest: false, vertexShader: `varying vec3 vD;void main(){vD=position;vec4 p=projectionMatrix*viewMatrix*vec4(position+cameraPosition,1.);gl_Position=p.xyww;}`,
@@ -27,79 +28,60 @@ gl_FragColor=vec4(c,1.);}` });
   const st = new THREE.Points(g, sm); st.frustumCulled = false; st.renderOrder = -9; scene.add(st);
   return { U, SU };
 }
-const RG = []; { for (let v = 0; v < 4; v++) { const r = rng(11 + v * 7), g = new THREE.IcosahedronGeometry(1, 2), p = g.attributes.position, seen = {}; for (let i = 0; i < p.count; i++) { const k = [p.getX(i), p.getY(i), p.getZ(i)].map(n => n.toFixed(3)).join(); const f = seen[k] ??= .72 + r() * .5; p.setXYZ(i, p.getX(i) * f, p.getY(i) * f, p.getZ(i) * f); } g.computeVertexNormals(); RG.push(g); } }
 export class Section {
   constructor(scene, seed) { this.g = new THREE.Group(); this.r = rng(seed); this.col = []; this.x0 = 0; this.z0 = 0; this.g.visible = false; scene.add(this.g); }
   place(x, z) { this.x0 = x; this.z0 = z; this.g.position.set(x, 0, z); this.g.visible = true; }
-  rock(x, d, s, h = 1) { const r = this.r, m = new THREE.Mesh(RG[r() * 4 | 0], M.rock); m.position.set(x, -s * .25, -d); m.scale.set(s * (.8 + r() * .5), s * h * (.7 + r() * .7), s * (.8 + r() * .5)); m.rotation.y = r() * TAU; this.g.add(m); this.col.push([x, d, s * .92]); }
+  rock(x, d, s, h = 1) { const r = this.r, m = rockMesh(r() * NV | 0); m.position.set(x, -s * .25, -d); m.scale.set(s * (.8 + r() * .5), s * h * (.7 + r() * .7), s * (.8 + r() * .5)); m.rotation.y = r() * TAU; this.g.add(m); this.col.push([x, d, s * .92]); }
   row(x1, d1, x2, d2, step = 7, s = 4, h = 1) { const L = Math.hypot(x2 - x1, d2 - d1), n = Math.max(1, Math.round(L / step)); for (let i = 0; i <= n; i++) { const k = i / n, r = this.r; this.rock(x1 + (x2 - x1) * k + (r() - .5) * 2.5, d1 + (d2 - d1) * k + (r() - .5) * 2.5, s * (.75 + r() * .6), h); } }
 }
-const box = (g, m, x, y, z, w, h, d, ry = 0) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.rotation.y = ry; g.add(b); return b; };
-const cyl = (g, m, x, y, z, r1, r2, h, n = 8) => { const b = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, h, n), m); b.position.set(x, y, z); g.add(b); return b; };
-const bar = (g, m, a, b, r = .05) => { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), l = A.distanceTo(B), c = new THREE.Mesh(new THREE.CylinderGeometry(r, r, l, 6), m); c.position.copy(A).add(B).multiplyScalar(.5); c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.sub(A).normalize()); g.add(c); return c; };
-const bulb = (g, x, y, z, r = .16) => { const b = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 8), new THREE.MeshBasicMaterial({ fog: false })); b.position.set(x, y, z); b.layers.set(2); g.add(b); return b; };
-const lantern = (g, x, y, z, s = 1) => { cyl(g, M.dark, x, y + .3 * s, z, .06 * s, .24 * s, .16 * s, 6); cyl(g, M.dark, x, y - .25 * s, z, .2 * s, .2 * s, .07 * s, 6); for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + .4; bar(g, M.dark, [x + Math.cos(a) * .18 * s, y - .25 * s, z + Math.sin(a) * .18 * s], [x + Math.cos(a) * .18 * s, y + .26 * s, z + Math.sin(a) * .18 * s], .016 * s); } return bulb(g, x, y, z, .13 * s); };
 export function setLayer(o, l) { o.traverse(c => { if (!(c.layers.mask & 4)) c.layers.set(l); }); }
+const weed = (K, x, z, r, n, len, y = .12) => { for (let i = 0; i < n; i++) { const a = K.r() * TAU, l = len * (.6 + K.r() * .7), c = Math.cos(a), s = Math.sin(a), w = K.r() * 2; K.add(tube([v3(x + c * r, y, z + s * r), v3(x + c * (r + .03), y - l * .4, z + s * (r + .03)), v3(x + c * r + Math.sin(w) * .06, y - l, z + s * r)], t => .016 * (1 - t * .7), 4), { l: L.plain, c: 0x2a3014, r: .7, wet: 1 }); } };
+// ---------- beacon: a braced timber tripod with a glazed lantern house ----------
+let BG = null; const LY = 4.75;
+function beaconGeo() {
+  const K = new Kit(5), A = i => i / 3 * TAU + .3, leg = (i, y) => { const t = (y + 2) / 6.1, r = 1.9 + (.55 - 1.9) * t; return v3(Math.cos(A(i)) * r, y, Math.sin(A(i)) * r); }, pile = { ...P.tar, c: 0x6a5b4b, wet: 1, tide: 1, f: (t, x, y) => { const k = .75 + .45 * sm(.4, 2.6, y); t[0] *= k; t[1] *= k; t[2] *= k; } }, pin = (p, d) => K.add(lathe([[0, 0], [.034, 0], [.034, .02], [.020, .034], [0, .036]], 8), P.iron, aim(p, d).multiply(at(0, 0, 0, Math.PI / 2)));
+  for (let i = 0; i < 3; i++) {
+    K.add(tube([-2, -.6, .6, 1.8, 3, 4.16].map(y => leg(i, y)), t => .165 - .045 * t + .006 * Math.sin(t * 17 + i), 12), pile); for (const y of [.95, 2.62, 3.95]) { const p = leg(i, y), d = leg(i, y + .1).sub(p); K.add(lathe([[.150 - y * .008, -.045], [.168 - y * .008, -.045], [.168 - y * .008, .045], [.150 - y * .008, .045]], 14), P.iron, aim(p, d).multiply(at(0, 0, 0, Math.PI / 2))); }
+    const j = (i + 1) % 3, brace = (y0, y1, off, w = .062) => { const a = leg(i, y0), b = leg(j, y1), m = a.clone().add(b).setY(0).normalize().multiplyScalar(off); a.add(m); b.add(m); K.add(beam([a, b], w, .028, { side: v3(0, 1, 0), c: .01 }), { ...P.grey, wet: 1 }); for (const q of [a, b]) pin(q.clone().addScaledVector(m.clone().normalize(), .028), m); };
+    brace(.95, .95, .11); brace(2.62, 2.62, .10); brace(1.0, 2.55, .15); brace(2.55, 1.0, .075); brace(2.7, 3.9, .12, .05); brace(3.9, 2.7, .06, .05); const p = leg(i, 0); weed(K, p.x, p.z, .15, 12, .55, .22);
+  }
+  // platform: planks on a hexagonal frame, low rail
+  const hex = (r, o = 0) => Array.from({ length: 6 }, (_, i) => v3(Math.cos(i / 6 * TAU + .3 + o) * r, 0, Math.sin(i / 6 * TAU + .3 + o) * r)), R6 = 1.02; K.in(at(0, 4.16, 0), k => {
+    for (let i = 0; i < 12; i++) { const x = (i - 5.5) * .165, q = hex(R6); let lo = 1e9, hi = -1e9; for (let e = 0; e < 6; e++) { const a = q[e], b = q[(e + 1) % 6]; if ((a.x - x) * (b.x - x) <= 0 && a.x !== b.x) { const z = a.z + (b.z - a.z) * (x - a.x) / (b.x - a.x); lo = Math.min(lo, z); hi = Math.max(hi, z); } } if (hi > lo) k.add(box(.152, .04, hi - lo, { c: .006 }), { ...P.grey, j: .35 }, at(x, .06 + (k.r() - .5) * .006, (lo + hi) / 2)); }
+    hex(R6).forEach((a, i, q) => { const b = q[(i + 1) % 6]; k.add(beam([a, b], .024, .055, { side: a.clone().add(b).normalize() }), P.grey); k.add(rod([a.x * .95, .07, a.z * .95], [a.x * .95, .40, a.z * .95], .014, 7), P.iron); k.add(ball(.024, 8, 6), P.iron, at(a.x * .95, .41, a.z * .95)); for (const y of [.24, .40]) k.add(rod([a.x * .95, y, a.z * .95], [b.x * .95, y, b.z * .95], .009, 6), P.iron); });
+    for (let i = 0; i < 3; i++) { const a = A(i); k.add(beam([v3(Math.cos(a) * .50, -.28, Math.sin(a) * .50), v3(Math.cos(a) * .92, .02, Math.sin(a) * .92)], .03, .03), P.grey); } });
+  // ladder up one side
+  { const a = A(0) + TAU / 6, d = v3(Math.cos(a), 0, Math.sin(a)), s = v3(-d.z, 0, d.x), q = (y, k) => d.clone().multiplyScalar(1.30 - .055 * y).addScaledVector(s, k).setY(y); for (const k of [-.17, .17]) K.add(beam([q(-.7, k), q(4.55, k)], .018, .03, { side: d }), { ...P.grey, wet: 1 }); for (let y = -.4; y < 4.2; y += .27) K.add(rod(q(y, -.17).toArray(), q(y, .17).toArray(), .014, 7), { ...P.iron, wet: 1 }); K.in(aim(q(.42, 0).addScaledVector(d, .06), d), k => tyre(k, .19, .07)); }
+  // lantern house: six panes, copper roof, ball and vane
+  const s6 = o => ({ flat: true, ph: .3, ...o }), cop = { l: L.metal, c: 0x4d6f66, r: .85, m: .3 }; K.in(at(0, LY, 0), k => {
+    k.add(lathe([[0, -.55], [.44, -.55], [.44, -.50], [.36, -.47], [.33, -.32], [.37, -.30], [.37, -.27], [.10, -.25], [.10, -.15], [0, -.15]], 6, s6()), cop); k.add(lathe([[.0, -.26], [.085, -.26], [.095, -.18], [.05, -.14], [.05, -.11], [0, -.11]], 14), P.brass);
+    for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + .3, b = a + TAU / 6, p = [Math.cos(a) * .335, Math.sin(a) * .335], q = [Math.cos(b) * .335, Math.sin(b) * .335]; k.add(rod([p[0], -.28, p[1]], [p[0], .32, p[1]], .017, 7), cop); k.add(rod([p[0], .02, p[1]], [q[0], .02, q[1]], .008, 6), cop); }
+    k.add(lathe([[.30, .30], [.42, .30], [.45, .325], [.45, .345], [.36, .40], [.20, .54], [.115, .60], [.0, .60]], 6, s6()), cop); k.add(lathe([[.0, .58], [.095, .58], [.095, .62], [.07, .63], [.07, .68], [.105, .70], [.09, .74], [.03, .78], [.024, .84], [.045, .87], [.045, .90], [.02, .93], [.008, 1.06], [0, 1.06]], 14), cop); for (let i = 0; i < 6; i++) k.add(box(.03, .03, .012, { c: .002 }), P.rubber, at(Math.cos(i) * .068, .655, Math.sin(i) * .068, 0, -i + Math.PI / 2)); });
+  return K.build({ ao: { cell: .1, dist: .8, k: .85 } });
+}
+const hexGlass = () => toGeo(lathe([[.318, -.27], [.318, .30]], 6, { flat: true, ph: .3 }));
 export function makeBeacon(scene) {
-  const g = new THREE.Group(); for (let i = 0; i < 3; i++) { const a = i / 3 * TAU + .3; bar(g, M.wood, [Math.cos(a) * 1.9, -2, Math.sin(a) * 1.9], [Math.cos(a) * .55, 4.1, Math.sin(a) * .55], .13); }
-  cyl(g, M.wood, 0, 4.15, 0, .95, .95, .16, 6); for (let i = 0; i < 3; i++) { const a = i / 3 * TAU + .3, b = (i + 1) / 3 * TAU + .3; bar(g, M.wood, [Math.cos(a) * 1.35, .9, Math.sin(a) * 1.35], [Math.cos(b) * .9, 2.7, Math.sin(b) * .9], .06); }
-  const b = lantern(g, 0, 4.75, 0, 1.7); g.visible = false; scene.add(g);
-  const o = { g, lamp: new Lamp({ bulb: b, power: 1.15 }), place(x, z) { g.position.set(x, 0, z); g.visible = true; this.lamp.x = x; this.lamp.y = 4.75; this.lamp.z = z; }, real(v) { this.lamp.reflect = v ? 1 : 0; setLayer(g, v ? 0 : 1); } };
-  return o;
+  BG ??= [beaconGeo(), hexGlass()]; const g = new THREE.Group(); g.add(new THREE.Mesh(BG[0], M.solid)); const b = light(g, 0, LY, 0, 1.7, BG[1]); g.visible = false; scene.add(g);
+  return { g, lamp: new Lamp({ bulb: b, power: 1.15 }), place(x, z) { g.position.set(x, 0, z); g.visible = true; this.lamp.x = x; this.lamp.y = LY; this.lamp.z = z; }, real(v) { this.lamp.reflect = v ? 1 : 0; setLayer(g, v ? 0 : 1); } };
+}
+// ---------- bell buoy ----------
+let UG = null; const BY = 2.72;
+function buoyGeo() {
+  const K = new Kit(9), red = { l: L.metal, c: 0x7c2f22, r: .85, wet: 1, f: (t, x, y, z) => { const k = .8 + .3 * fb(x * 3, y * 4, z * 3), w = sm(.16, -.08, y + .12 * fb(x * 6, 0, z * 6)) * .85; t[0] = t[0] * k * (1 - w) + .028 * w; t[1] = t[1] * k * (1 - w) + .034 * w; t[2] = t[2] * k * (1 - w) + .014 * w; } }, dk = { ...P.iron, wet: 1 };
+  K.add(lathe([[0, -.62], [.55, -.60], [.80, -.42], [.95, -.10], [1.0, .12], [1.0, .42], [.965, .56], [.93, .585], [.93, .60], [.2, .635], [0, .635]], 36), red); K.add(lathe([[.985, .13], [1.045, .14], [1.075, .18], [1.075, .27], [1.045, .31], [.985, .32]], 36), { ...P.rubber, wet: 1 }); K.add(lathe([[.90, .59], [.955, .59], [.965, .60], [.965, .625], [.955, .635], [.90, .635]], 36), dk);
+  for (let i = 0; i < 24; i++) { const a = (i + .5) / 24 * TAU; K.add(ball(.017, 6, 4), red, at(Math.cos(a) * 1.0, .37, Math.sin(a) * 1.0)); K.add(ball(.014, 6, 4), dk, at(Math.cos(a) * .93, .64, Math.sin(a) * .93)); } for (let i = 0; i < 4; i++) { const a = i / 4 * TAU; K.add(box(.018, .5, .05, { c: .004 }), red, at(Math.cos(a) * 1.0, .30, Math.sin(a) * 1.0, 0, -a)); K.add(torus(.06, .014, 14, 6), dk, at(Math.cos(a + .8) * .78, .66, Math.sin(a + .8) * .78, .3, a)); }
+  K.add(lathe([[0, .62], [.24, .62], [.24, .655], [.21, .67], [0, .675]], 18), dk); for (let i = 0; i < 8; i++) K.add(ball(.013, 6, 4), dk, at(Math.cos(i / 8 * TAU) * .215, .672, Math.sin(i / 8 * TAU) * .215)); weed(K, 0, 0, .985, 54, .5, .06);
+  // lattice tower
+  const Q = (i, y) => { const a = i / 4 * TAU + .4, r = .76 + (.205 - .76) * (y - .6) / 1.78; return v3(Math.cos(a) * r, y, Math.sin(a) * r); }, wh = { l: L.metal, c: 0xa7aaa2, r: .85 }, c2 = i => i % 2 ? wh : red;
+  for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; for (let k = 0; k < 3; k++) K.add(rod(Q(i, .6 + k * .593).toArray(), Q(i, .6 + (k + 1) * .593).toArray(), .034, 9), c2(k)); K.add(lathe([[0, 0], [.075, 0], [.075, .02], [.045, .03], [0, .03]], 10), dk, at(Q(i, .6).x, .625, Q(i, .6).z)); for (const y of [1.18, 1.86]) K.add(rod(Q(i, y).toArray(), Q(j, y).toArray(), .020, 7), wh); K.add(rod(Q(i, .72).toArray(), Q(j, 1.18).toArray(), .013, 6), wh); K.add(rod(Q(j, .72).toArray(), Q(i, 1.18).toArray(), .013, 6), wh); K.add(rod(Q(i, 1.20).toArray(), Q(j, 1.84).toArray(), .011, 6), wh); }
+  K.add(rod([-.45, 1.86, -.19], [.45, 1.86, .19], .026, 8), dk);
+  // light: caged glass on a small gallery
+  K.in(at(0, BY, 0), k => { k.add(lathe([[0, -.36], [.30, -.36], [.31, -.35], [.31, -.325], [.18, -.31], [.15, -.22], [.17, -.20], [.17, -.165], [0, -.16]], 18), dk); k.add(lathe([[.10, .19], [.17, .19], [.185, .205], [.185, .225], [.12, .28], [.05, .31], [.03, .36], [.012, .37], [.01, .48], [0, .48]], 18), dk); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU, c = Math.cos(a), s = Math.sin(a); k.add(tube(curve([[c * .165, -.17, s * .165], [c * .195, -.06, s * .195], [c * .195, .08, s * .195], [c * .172, .21, s * .172]], 8), .0085, 6), dk); } for (const y of [-.05, .07]) k.add(torus(.195, .007, 24, 5), dk, at(0, y, 0, Math.PI / 2)); });
+  const B = new Kit(3), br = { ...P.brass, c: 0x8d7a55, r: .8 }; B.add(lathe([[0, .04], [.05, .04], [.05, .0], [.12, -.02], [.165, -.10], [.185, -.24], [.22, -.36], [.285, -.44], [.285, -.465], [.26, -.465], [.20, -.37], [.16, -.24], [.14, -.10], [0, -.06]], 24), br); for (const y of [-.12, -.35]) B.add(torus(y < -.2 ? .218 : .172, .008, 24, 5), br, at(0, y, 0, Math.PI / 2)); B.add(rod([0, -.06, 0], [0, -.46, 0], .012, 6), P.iron); B.add(ball(.04, 9, 6), P.iron, at(0, -.47, 0));
+  return [K.build({ ao: { cell: .06, dist: .5, k: .85 } }), B.build(), toGeo(lathe([[.105, -.165], [.150, -.10], [.162, 0], [.150, .11], [.11, .19]], 18))];
 }
 export function makeBuoy(scene) {
-  const g = new THREE.Group(); cyl(g, M.dark, 0, .15, 0, 1.0, .75, .9, 12); cyl(g, M.wall, 0, .64, 0, .98, .98, .09, 12);
-  for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + .4; bar(g, M.dark, [Math.cos(a) * .75, .6, Math.sin(a) * .75], [Math.cos(a) * .22, 2.35, Math.sin(a) * .22], .05); }
-  const bell = cyl(g, M.wall, 0, 1.5, 0, .12, .32, .42, 10); const b = lantern(g, 0, 2.72, 0, 1.1); g.visible = false; scene.add(g);
-  return { g, bell, lamp: new Lamp({ bulb: b, power: .8 }), place(x, z) { g.position.set(x, 0, z); g.visible = true; }, bob(sea, t) { if (!g.visible) return; const p = g.position, s = sea.slope(p.x, p.z, this.s ??= {}); p.y = sea.h(p.x, p.z) * .85; g.rotation.set(s.y * .9 + Math.sin(t * 1.1) * .02, 0, -s.x * .9 + Math.sin(t * .8 + 1) * .02); this.lamp.x = p.x - s.x * 2; this.lamp.y = p.y + 2.72; this.lamp.z = p.z - s.y * 2; } };
-}
-function hull(L, B, H) {   // lofted hull: stations along the length, bow at -z
-  const S = 14, Q = 9, p = [], ix = [];
-  for (let i = 0; i <= S; i++) { const u = i / S, w = B / 2 * (1 - Math.pow(Math.max(0, (u - .42) / .58), 2.3)) * (u < .1 ? .9 + u : 1), sh = H * (.72 + .5 * u * u), kl = -.42 + .3 * Math.pow(u, 5), z = L / 2 - u * L - (u === 1 ? 0 : 0);
-    for (let j = 0; j < Q; j++) { const v = j / (Q - 1) * 2 - 1, a = Math.abs(v), x = Math.sign(v) * w * Math.pow(a, .62), y = kl + (sh - kl) * Math.pow(a, 2.2); p.push(x, y, z - (y - kl) * .22 * u * u); } }
-  for (let i = 0; i < S; i++) for (let j = 0; j < Q - 1; j++) { const a = i * Q + j, b = a + 1, c = a + Q, d = c + 1; ix.push(a, b, c, b, d, c); }
-  const c0 = p.length / 3; p.push(0, .1, L / 2); for (let j = 0; j < Q - 1; j++) ix.push(c0, j + 1, j);
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); return g.toNonIndexed(); }
-function lid(L, B, H) {   // an invisible cover over the open hull: it only writes depth, so the sea never shows inside the boat
-  const S = 14, p = [], ix = []; for (let i = 0; i <= S; i++) { const u = i / S, w = B / 2 * (1 - Math.pow(Math.max(0, (u - .42) / .58), 2.3)) * (u < .1 ? .9 + u : 1), kl = -.42 + .3 * Math.pow(u, 5), y = H * (.72 + .5 * u * u) - .03, z = L / 2 - u * L - (y - kl) * .22 * u * u; p.push(-w, y, z, w, y, z); if (i < S) { const a = i * 2; ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide })); m.renderOrder = 1; m.layers.set(1); m.userData.lid = true; return m; }
-export function makeBoat(scene, mine) {
-  const mt = { h: lam(0x9fb0ae, { flatShading: true, side: THREE.DoubleSide }), w: lam(0x6b5b4c, { flatShading: true }), c: lam(0xa9b5b0, { flatShading: true }), d: lam(0x20292c, { flatShading: true }), n: lam(0x3c5257, { flatShading: true }) }, g = new THREE.Group();
-  const hg = hull(5.6, 2.1, .95); hg.computeVertexNormals(); mt.h.onBeforeCompile = q => { q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nvarying float vLy;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLy=position.y;'); q.fragmentShader = q.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vLy;').replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb*=mix(vec3(.10,.14,.16),vec3(1.),smoothstep(.10,.125,vLy));'); }; g.add(new THREE.Mesh(hg, mt.h));
-  box(g, mt.w, 0, .16, 1.1, 1.36, .06, 3.0); box(g, mt.w, 0, .5, 1.9, 1.7, .07, .4);
-  for (const s of [-1, 1]) bar(g, mt.w, [s * 1.02, .72, 2.7], [s * 1.03, .82, -.4], .05), bar(g, mt.w, [s * 1.03, .82, -.4], [s * .5, 1.05, -2.4], .05);
-  box(g, mt.c, 0, 1.01, -.75, 1.2, 1.43, 1.35); box(g, mt.d, 0, 1.83, -.72, 1.55, .1, 1.7).rotation.x = .05;
-  box(g, mt.d, .4, 1.36, -.055, .3, .36, .04); box(g, mt.d, -.4, 1.36, -.055, .3, .36, .04); box(g, mt.d, .605, 1.3, -.8, .04, .42, .8); box(g, mt.d, -.605, 1.3, -.8, .04, .42, .8); box(g, mt.d, 0, 1.3, -1.43, .95, .42, .04);
-  bar(g, mt.w, [0, 1.8, -.4], [0, 3.1, -.35], .045); box(g, mt.d, 0, .55, 2.95, .32, .7, .3); box(g, mt.d, 0, -.1, 3.0, .1, 1.0, .16);
-  for (const [x, z] of [[-1.06, 1.5], [-1.08, .2], [1.07, 1.3]]) { const f = new THREE.Mesh(new THREE.TorusGeometry(.17, .075, 6, 10), mt.d); f.position.set(x, .34, z); f.rotation.y = Math.PI / 2; g.add(f); }
-  box(g, mt.w, -.42, .38, 1.15, .56, .38, .44, .2); { const c = new THREE.Mesh(new THREE.TorusGeometry(.2, .05, 5, 12), mt.c); c.position.set(.42, .24, 1.2); c.rotation.x = Math.PI / 2; g.add(c); const c2 = c.clone(); c2.position.y = .33; c2.scale.setScalar(.86); g.add(c2); }
-  box(g, mt.n, 0, .98, -.05, .5, 1.2, .05); { const rg = new THREE.Mesh(new THREE.TorusGeometry(.2, .055, 6, 14), mt.w); rg.position.set(-.67, .98, -.45); rg.rotation.y = Math.PI / 2; g.add(rg); }
-  const sx = 1.75; bar(g, mt.w, [.55, 1.75, -.2], [sx, 2.35, .35], .04); bar(g, mt.d, [sx, 2.33, .35], [sx, 1.95, .35], .012);
-  const b = lantern(g, sx, 1.62, .35, 1); scene.add(g);
-  const lamp = new Lamp({ bulb: b, power: .9, reflect: mine ? 0 : 1, ember: .5, size: .8 });
-  const o = { g, mt, lamp, off: new THREE.Vector3(sx, 1.62, .35), v: new THREE.Vector3(), sync() { g.updateMatrixWorld(); this.v.copy(this.off).applyMatrix4(g.matrixWorld); lamp.x = this.v.x; lamp.y = this.v.y; lamp.z = this.v.z; } };
-  if (mine) setLayer(g, 1); else g.visible = false; g.add(lid(5.6, 2.1, .95)); return o;
-}
-export function makeHarbor(sec) {   // sec: the last section. The harbor lies behind a breakwater with one gap
-  const g = sec.g, r = rng(909), wins = [], lampsQ = [];
-  const D = 452;   // distance of the breakwater
-  for (const s of [-1, 1]) { for (let i = 0; i < 13; i++) { const x = s * (17 + i * 7.2), h = 2.6 + r() * .3; box(g, M.stone, x, h / 2 - 1.2, -D - (i * i) * .16, 7.4, h + 2.4, 5.2, s * .02 * i); sec.col.push([x - 2, D + i * i * .16, 4.2], [x + 2, D + i * i * .16, 4.2]); } for (let i = 0; i < 7; i++) sec.rock(s * (21 + i * 13 + r() * 5), D - 4.2, 2 + r() * 1.3, 1.25); }
-  // lighthouse
-  { const x = 41, z = -D - 8; const L = new THREE.Group(); L.position.set(x, 0, z); cyl(L, M.stone, 0, 1.4, 0, 7, 8.5, 5, 9); cyl(L, M.white, 0, 13, 0, 2.1, 3.3, 20, 14); cyl(L, M.dark, 0, 23.1, 0, 3, 2.6, .5, 14); cyl(L, M.dark, 0, 27.4, 0, .2, 1.9, 1.5, 12); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; bar(L, M.dark, [Math.cos(a) * 1.6, 23.3, Math.sin(a) * 1.6], [Math.cos(a) * 1.6, 26.7, Math.sin(a) * 1.6], .06); bar(L, M.dark, [Math.cos(a) * 2.8, 23.3, Math.sin(a) * 2.8], [Math.cos(a) * 2.8, 24.4, Math.sin(a) * 2.8], .04); } box(L, M.dark, 0, 5.2, 3.1, 1.1, 2, .3); g.add(L); sec.light = [x, 25, -z]; }
-  // quay and houses in three terraces
-  box(g, M.stone, 0, .5, -D - 108, 210, 3.6, 24); box(g, M.stone, -88, .5, -D - 62, 24, 3.6, 90); box(g, M.stone, 88, .5, -D - 62, 24, 3.6, 90);
-  const house = (x, y, z, w, h, d, ry) => { const H = new THREE.Group(); H.position.set(x, y, z); H.rotation.y = ry; box(H, M.wall, 0, h / 2, 0, w, h, d); const rf = new THREE.Mesh(new THREE.CylinderGeometry(.001, 1, 1, 4, 1), M.roof); { const a = new THREE.BufferGeometry(), q = h * .42 + 1.2, W = w / 2 + .4, E = d / 2 + .4; const v = [-W, 0, E, W, 0, E, 0, q, E, -W, 0, -E, 0, q, -E, W, 0, -E]; a.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); a.setIndex([0, 1, 2, 3, 4, 5, 1, 5, 4, 1, 4, 2, 0, 2, 4, 0, 4, 3]); const n = a.toNonIndexed(); n.computeVertexNormals(); rf.geometry = n; } rf.position.y = h; H.add(rf); if (r() < .7) box(H, M.wall, w * .22, h + h * .3 + .9, -d * .2, .7, 2, .7);
-    const mt = new THREE.MeshBasicMaterial({ color: 0, fog: true }), rows = h > 6 ? 2 : 1; for (let k = 0; k < rows; k++) for (let i = 0; i < 2; i++) if (r() < .8 || (!k && !i)) box(H, mt, (i - .5) * w * .5, 1.9 + k * 2.9, d / 2 + .02, .95, 1.25, .06); wins.push({ m: mt, on: 0, to: 0, x, z: -z, rate: 1.4 + r(), k: .7 + r() * .5 }); g.add(H); };
-  for (let i = 0; i < 13; i++) house(-84 + i * 14 + (r() - .5) * 3, 2.3, -D - 113 - r() * 3, 8 + r() * 3.5, 5 + r() * 4, 8, (r() - .5) * .12);
-  for (let i = 0; i < 11; i++) house(-76 + i * 15 + (r() - .5) * 4, 7.5, -D - 131 - r() * 3, 8 + r() * 3, 5.5 + r() * 4, 8, (r() - .5) * .15);
-  for (let i = 0; i < 8; i++) house(-58 + i * 16 + (r() - .5) * 4, 14, -D - 150 - r() * 3, 8 + r() * 3, 5.5 + r() * 3, 8, (r() - .5) * .15);
-  for (const s of [-1, 1]) for (let i = 0; i < 4; i++) house(s * 90, 2.3, -D - 30 - i * 17, 8, 5 + r() * 3.5, 8, -s * Math.PI / 2);
-  box(g, M.rock, 0, 3, -D - 134, 190, 9, 26); box(g, M.rock, 0, 7, -D - 156, 170, 14, 26);
-  { const hill = new THREE.Mesh(RG[1], M.rock); hill.position.set(20, 0, -D - 215); hill.scale.set(190, 46, 50); g.add(hill); const h2 = new THREE.Mesh(RG[2], M.rock); h2.position.set(-130, 0, -D - 200); h2.scale.set(120, 34, 50); g.add(h2); }
-  const post = (x, d) => { bar(g, M.dark, [x, 2, -d], [x, 5.4, -d], .07); const b = lantern(g, x, 5.7, -d, 1.2); lampsQ.push({ lamp: new Lamp({ bulb: b, power: .8, ember: .75 }), x, d }); };
-  post(-15.5, D); post(15.5, D); for (const x of [-62, -36, -12, 12, 36, 62]) post(x, D + 97.5); for (const s of [-1, 1]) for (const d of [30, 62]) post(s * 77, D + d);
-  for (const [x, d, a] of [[-30, 88, 1.4], [-24, 91, 1.7], [26, 90, 1.5], [44, 89, 1.6], [-70, 48, .1], [70, 40, -.1]]) { const b = new THREE.Group(), hg = hull(6 + r() * 2, 2.3, 1); hg.computeVertexNormals(); b.add(new THREE.Mesh(hg, M.wood)); bar(b, M.dark, [0, .5, 0], [0, 5 + r() * 2, 0], .06); box(b, M.wall, 0, 1.1, -.6, 1.3, 1.2, 1.5); b.position.set(x, .05, -D - d); b.rotation.y = a; g.add(b); }
-  const ppl = new THREE.Group(), arms = []; for (let i = 0; i < 15; i++) { const x = -34 + i * 5 + (r() - .5) * 2.6, h = 1.45 + r() * .4, q = new THREE.Group(); cyl(q, M.dark, 0, h * .42, 0, .17, .3, h * .84, 7); const hd = new THREE.Mesh(new THREE.SphereGeometry(.17, 8, 6), M.wall); hd.position.y = h; q.add(hd); const a = new THREE.Group(); a.position.set(r() < .5 ? .22 : -.22, h * .8, 0); bar(a, M.dark, [0, 0, 0], [0, .62, 0], .055); q.add(a); arms.push([a, r() * 6, r() < .65]); q.position.set(x, 2.3, -D - 97 - r() * 1.2); ppl.add(q); } ppl.visible = false; g.add(ppl); let T = 0;
-  return { D, wins, lampsQ, ppl, update(dt) { T += dt; if (ppl.visible) for (const [a, p, w] of arms) a.rotation.z = w ? Math.sin(T * 3.1 + p) * .5 : 2.7; for (const w of wins) { w.on += (w.to - w.on) * (1 - Math.exp(-w.rate * dt)); const k = w.on * w.k; w.m.color.setRGB(.012 + 1.5 * k, .018 + .78 * k, .02 + .27 * k); } } };
+  UG ??= buoyGeo(); const g = new THREE.Group(), bell = new THREE.Mesh(UG[1], M.solid); g.add(new THREE.Mesh(UG[0], M.solid), bell); bell.position.y = 1.82; const b = light(g, 0, BY, 0, 1.15, UG[2]); g.visible = false; scene.add(g);
+  return { g, bell, lamp: new Lamp({ bulb: b, power: .8 }), place(x, z) { g.position.set(x, 0, z); g.visible = true; }, bob(sea, t) { if (!g.visible) return; const p = g.position, s = sea.slope(p.x, p.z, this.s ??= {}); p.y = sea.h(p.x, p.z) * .85; g.rotation.set(s.y * .9 + Math.sin(t * 1.1) * .02, 0, -s.x * .9 + Math.sin(t * .8 + 1) * .02); bell.rotation.set(-g.rotation.x * 1.6 + Math.sin(t * 2.3) * .03, 0, -g.rotation.z * 1.6 + Math.sin(t * 1.9) * .03); this.lamp.x = p.x - s.x * 2; this.lamp.y = p.y + BY; this.lamp.z = p.z - s.y * 2; } };
 }
 export { cl };
