@@ -1,7 +1,7 @@
 // Shared pieces: the paint box, lanterns, ropes, crates and other things people leave on boats and quays.
 import * as THREE from 'three';
 import { TAU } from './util.js';
-import { L, glass } from './surfaces.js';
+import { L, glass, flameMat } from './surfaces.js';
 import { v3, at, fb, box, brick, tube, curve, lathe, torus, grid } from './kit.js';
 export const P = {   // colours as they would look by day; the night does the rest
   oak: { l: L.wood, c: 0x8d6c4b, r: .8 }, grey: { l: L.wood, c: 0x7d766b }, tar: { l: L.wood, c: 0x3b3430, r: .85 }, deck: { l: L.wood, c: 0xa08a6b, r: .95 },
@@ -14,7 +14,7 @@ const toGeo = g => { const b = new THREE.BufferGeometry(); b.setAttribute('posit
 const FG = toGeo(flame);
 // The parts of a lantern that shine: the flame (the lamp drives its colour) and the glass around it. Both sit on layer 2, which water never mirrors.
 export function light(parent, x, y, z, s, gl) {
-  const b = new THREE.Mesh(FG, new THREE.MeshBasicMaterial({ fog: false })); b.position.set(x, y, z); b.scale.setScalar(s); b.layers.set(2); parent.add(b);
+  const b = new THREE.Mesh(FG, flameMat()); b.position.set(x, y, z); b.scale.setScalar(s); b.layers.set(2); parent.add(b);
   if (gl) { const g = new THREE.Mesh(gl.isBufferGeometry ? gl : toGeo(gl), glass(b.material.color)); g.position.set(x, y, z); g.layers.set(2); g.renderOrder = 8; parent.add(g); }
   return b;
 }
