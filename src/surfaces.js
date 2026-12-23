@@ -94,19 +94,23 @@ precision highp sampler2DArray;uniform sampler2DArray tA,tN;uniform float uFoam,
     f = rep(f, '#include <map_fragment>', (tri ? `vec3 wn=normalize(vWn),bw=pow(abs(wn),vec3(5.));bw/=bw.x+bw.y+bw.z;vec3 tp=vWp/${TILE[L.rock].toFixed(1)}*1.35;float ly=float(vK.x);
 vec4 Ax=texture(tA,vec3(tp.zy,ly)),Ay=texture(tA,vec3(tp.xz+.37,ly)),Az=texture(tA,vec3(tp.xy+.71,ly)),Nx=texture(tN,vec3(tp.zy,ly)),Ny=texture(tN,vec3(tp.xz+.37,ly)),Nz=texture(tN,vec3(tp.xy+.71,ly));
 vec4 A=Ax*bw.x+Ay*bw.y+Az*bw.z,Nm=Nx*bw.x+Ny*bw.y+Nz*bw.z;` : `vec4 A=texture(tA,vec3(vQ,float(vK.x))),Nm=texture(tN,vec3(vQ,float(vK.x)));`) + `
-A.rgb*=A.rgb;float ao=vT.a,wy=vWp.y+.10*sin(vWp.x*1.7+vWp.z*.6)+.09*sin(vWp.z*2.3-vWp.x*.5)+(Nm.a-.5)*${tri ? '.35' : '.07'},wet=vK.y>0?1.-smoothstep(.10,.95,wy):0.,ro=Nm.b*vS.x*2.;
-diffuseColor.rgb*=A.rgb*mix(vec3(1.),vT.rgb,A.a);
+vec4 cT=clamp(vT,0.,1.);vec3 cS=clamp(vS,0.,1.);   // on slivers the antialiased edge is shaded outside the triangle, where these run far out of range
+A.rgb*=A.rgb;float ao=cT.a,wy=vWp.y+.10*sin(vWp.x*1.7+vWp.z*.6)+.09*sin(vWp.z*2.3-vWp.x*.5)+(Nm.a-.5)*${tri ? '.35' : '.07'},wet=vK.y>0?1.-smoothstep(.10,.95,wy):0.,ro=Nm.b*cS.x*2.;
+diffuseColor.rgb*=A.rgb*mix(vec3(1.),cT.rgb,A.a);
 if(vK.y>1){float w2=smoothstep(1.05,.35,wy)*smoothstep(-.6,.0,wy);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.030,.034,.014)*(.4+1.5*Nm.a),w2*.72);float bn=smoothstep(.62,.74,fract(Nm.a*7.3+A.r*3.1))*smoothstep(.45,.8,wy)*smoothstep(1.55,1.,wy);diffuseColor.rgb+=vec3(.10,.105,.095)*bn;}
-diffuseColor.rgb*=mix(1.,.46,wet);ro=mix(ro,.24+.25*Nm.a,wet*.85);`);
-    f = rep(f, '#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(ro,.06,1.);'); f = rep(f, '#include <metalnessmap_fragment>', 'float metalnessFactor=vS.y*A.a;');
+diffuseColor.rgb*=mix(1.,.46,wet);ro=mix(ro,.24+.25*Nm.a,wet*.85);ro=max(ro,min(.6,length(vViewPosition)*.0024));   // far away a sharp glint would only be a flickering dot
+`);
+    f = rep(f, '#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(ro,.06,1.);'); f = rep(f, '#include <metalnessmap_fragment>', 'float metalnessFactor=cS.y*A.a;');
     f = rep(f, '#include <normal_fragment_maps>', tri ? `{vec2 a=Nx.xy*2.-1.,b=Ny.xy*2.-1.,c=Nz.xy*2.-1.;vec3 w=wn+vec3(0.,a.y,a.x)*bw.x+vec3(b.x,0.,b.y)*bw.y+vec3(c.x,c.y,0.)*bw.z;normal=normalize((viewMatrix*vec4(w,0.)).xyz);}`
       : `{vec3 px=dFdx(-vViewPosition),py=dFdy(-vViewPosition);vec2 ux=dFdx(vQ),uy=dFdy(vQ);vec3 a=cross(py,normal),b=cross(normal,px),t=a*ux.x+b*uy.x,s=a*ux.y+b*uy.y;float d=max(dot(t,t),dot(s,s));if(d>1e-20){vec2 n=(Nm.xy*2.-1.)*inversesqrt(d);float z=sqrt(max(0.,1.-dot(Nm.xy*2.-1.,Nm.xy*2.-1.)));normal=normalize(t*n.x+s*n.y+normal*z);}}`);
-    let lc = THREE.ShaderChunk.lights_fragment_begin; if (lamp) lc = rep(lc, 'getPointLightInfo( pointLight, geometryPosition, directLight );', 'getPointLightInfo( pointLight, geometryPosition, directLight );\n#if UNROLLED_LOOP_INDEX == 0\ndirectLight.color*=.06+.94*vS.z;\n#endif');
+    let lc = THREE.ShaderChunk.lights_fragment_begin; if (lamp) lc = rep(lc, 'getPointLightInfo( pointLight, geometryPosition, directLight );', 'getPointLightInfo( pointLight, geometryPosition, directLight );\n#if UNROLLED_LOOP_INDEX == 0\ndirectLight.color*=.06+.94*cS.z;\n#endif');
+    lc = rep(lc, '#if ( NUM_SPOT_LIGHTS > 0 ) && defined( RE_Direct )', 'vec3 warm=reflectedLight.directDiffuse;\n#if ( NUM_SPOT_LIGHTS > 0 ) && defined( RE_Direct )');   // what the lamps give, before moon and sky are added
     f = rep(f, '#include <lights_fragment_begin>', lc + '\nradiance=1.5*nrSky(transformDirection2(reflect(-geometryViewDir,geometryNormal)),material.roughness);'); f = rep(f, 'void main() {', 'vec3 transformDirection2(vec3 d){return normalize((vec4(d,0.)*viewMatrix).xyz);}\nvoid main() {');
     f = rep(f, '#include <lights_fragment_end>', `#include <lights_fragment_end>
+vec3 al=max(diffuseColor.rgb,vec3(1e-4)),dim=mix(vec3(dot(al,vec3(.3,.59,.11))),al,.38)/al;reflectedLight.directDiffuse=warm+(reflectedLight.directDiffuse-warm)*dim;reflectedLight.indirectDiffuse*=dim;   // eyes see little colour by moonlight: paint and wood only turn warm where a lamp reaches them
 reflectedLight.indirectDiffuse*=ao;reflectedLight.indirectSpecular*=ao*ao;reflectedLight.directDiffuse*=.3+.7*ao;reflectedLight.directSpecular*=ao;`);
-    f = rep(f, '#include <opaque_fragment>', (town ? 'outgoingLight+=diffuseColor.rgb*vec3(1.,.52,.20)*(vS.z*vS.z*uTown*1.6);\n' : '') + `if(vK.y>1)outgoingLight+=vec3(.085,.11,.115)*uFoam*exp(-pow((wy-.13)/.09,2.))*(.2+1.2*Nm.a)*smoothstep(-1.1,1.2,sin(vWp.x*.9+vWp.z*1.3)+.7*sin(vWp.z*.7-vWp.x*1.9));
-gl_FragColor=vec4(clamp(outgoingLight,vec3(0.),vec3(10.)),opacity);   // a glint must not overflow the half-float target
+    f = rep(f, '#include <opaque_fragment>', (town ? 'outgoingLight+=diffuseColor.rgb*vec3(1.,.52,.20)*(cS.z*cS.z*uTown*1.6);\n' : '') + `if(vK.y>1)outgoingLight+=vec3(.085,.11,.115)*uFoam*exp(-pow((wy-.13)/.09,2.))*(.2+1.2*Nm.a)*smoothstep(-1.1,1.2,sin(vWp.x*.9+vWp.z*1.3)+.7*sin(vWp.z*.7-vWp.x*1.9));
+vec3 ex=max(outgoingLight-1.,vec3(0.));outgoingLight=clamp(outgoingLight,vec3(0.),vec3(1.))+ex/(1.+ex*.4);gl_FragColor=vec4(outgoingLight,opacity);   // soft limit: lit edges stay smooth and no glint can overflow the half-float target
 `);
     q.vertexShader = v; q.fragmentShader = f;
   };
