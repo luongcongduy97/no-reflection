@@ -7,7 +7,8 @@ import { Kit, v3, at, sm, fb, box, brick, beam, tube, rod, curve, lathe, torus, 
 import { P, tint, light, coil, crate, heap, barrel, tyre, ring, pane, toGeo } from './props.js';
 import { lines, hull, lid } from './boat.js';
 import { rockMesh, NV } from './rocks.js';
-const D = 452;   // distance of the breakwater
+import { sea } from './sea.js';
+const W = {}, D = 452;   // distance of the breakwater
 const ST = { l: L.stone, c: 0x6b7577, wet: 1, tide: 1 }, DRY = { l: L.stone, c: 0x6d7473 }, lin = c => { const k = new THREE.Color(c); return [k.r, k.g, k.b]; };
 const along = (K, path, prof, m, seg = 1) => {   // a wall: profile [out, y] carried along a path of points, one crisp strip for each edge
   const N = path.map((p, i) => { const a = path[Math.max(0, i - 1)], b = path[Math.min(path.length - 1, i + 1)], x = b.x - a.x, z = b.z - a.z, l = Math.hypot(x, z); return [-z / l, x / l]; });
@@ -117,5 +118,5 @@ vec3 o=vec3(.012,.018,.02)+vec3(1.5,.78,.27)*mix(vec3(1.),vec3(.95,.72,.55),cu)*
       return [K.build({ ao: { cell: .06, dist: .4, k: .8 } }), arm(c)]; });
     for (let i = 0; i < 15; i++) { const x = -34 + i * 5 + (r() - .5) * 2.6, h = 1.45 + r() * .4, b = new THREE.Group(), n = (i * 3 + (r() < .5 ? 1 : 0)) % 5, s = h / 1.8, sd = r() < .5 ? 1 : -1; b.add(new THREE.Mesh(BD[n][0], M.solid)); const a = new THREE.Group(), o = new THREE.Mesh(BD[n][1], M.solid); a.position.set(sd * .235, 1.34, 0); o.position.set(-sd * .245, 1.36, .01); o.rotation.set(0, 0, Math.PI + sd * -.16); a.add(new THREE.Mesh(BD[n][1], M.solid)); b.add(a, o); b.scale.setScalar(s); arms.push([a, r() * 6, r() < .65, sd]); b.position.set(x, 2.3, Z(97) - r() * 1.2); b.rotation.y = (r() - .5) * .7; ppl.add(b); } ppl.visible = false; g.add(ppl); }
   let T = 0;
-  return { D, wins, lampsQ, ppl, bulb: lb, update(dt) { T += dt; let a = 0; for (let i = 0; i < 12; i++) { a += lampsQ[i].lamp.level; if (i === 1) { uPier.value = a / 2; a = 0; } } uTown.value = a / 10; if (ppl.visible) for (const [a, p, w, s] of arms) a.rotation.z = w ? Math.sin(T * 3.1 + p) * .5 - s * .15 : s * 2.95; MB.forEach((b, i) => { b.rotation.z = Math.sin(T * .8 + i * 2.1) * .022; b.rotation.x = Math.sin(T * .55 + i) * .01; b.position.y = .05 + Math.sin(T * .7 + i * 1.3) * .025; }); for (let i = 0; i < wins.length; i++) { const w = wins[i]; w.on += (w.to - w.on) * (1 - Math.exp(-w.rate * dt)); uOn.value[i] = w.on * w.k; } } };
+  return { D, wins, lampsQ, ppl, bulb: lb, update(dt) { T += dt; let a = 0; for (let i = 0; i < 12; i++) { a += lampsQ[i].lamp.level; if (i === 1) { uPier.value = a / 2; a = 0; } } uTown.value = a / 10; if (ppl.visible) for (const [a, p, w, s] of arms) a.rotation.z = w ? Math.sin(T * 3.1 + p) * .5 - s * .15 : s * 2.95; MB.forEach((b, i) => { const s = Math.sin(b.rotation.y), c = Math.cos(b.rotation.y), o = sea.look(g.position.x + b.position.x, g.position.z + b.position.z, W); b.rotation.z = (o.x * c - o.y * s) * .9 + Math.sin(T * .8 + i * 2.1) * .016; b.rotation.x = -(o.x * s + o.y * c) * .7 + Math.sin(T * .55 + i) * .008; b.position.y = .05 + o.h * .9; }); /* moored boats ride the same swell */ for (let i = 0; i < wins.length; i++) { const w = wins[i]; w.on += (w.to - w.on) * (1 - Math.exp(-w.rate * dt)); uOn.value[i] = w.on * w.k; } } };
 }

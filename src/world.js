@@ -1,32 +1,36 @@
 // Sky, the sections of the route, beacons and bell buoys. All shapes are built here from code; there are no model files.
 import * as THREE from 'three';
 import { TAU, rng, cl } from './util.js';
+import { grit } from './water.js';
 import { Lamp } from './lamps.js';
 import { G as SU0, M, L, foam } from './surfaces.js';
 import { Kit, v3, at, aim, sm, fb, box, beam, tube, rod, curve, lathe, torus, ball } from './kit.js';
 import { P, light, tyre, toGeo } from './props.js';
 import { rockMesh, NV } from './rocks.js';
+import { Bob } from './phys.js';
 export { foam }; export { makeBoat } from './boat.js'; export { makeHarbor } from './harbor.js';
 export const C = { amber: new THREE.Color(0xff9c3a), fog: new THREE.Color(0x213842), zen: new THREE.Color(0x0b1820), deep: new THREE.Color(0x040c11) };
 SU0.uSky.value = C.fog; SU0.uZen.value = C.zen;   // wet and polished surfaces mirror the same sky
 export function makeSky(scene) {
-  const U = { uF: { value: C.fog }, uZ: { value: C.zen }, uH: { value: .5 }, uG: { value: 1 }, uT: { value: 0 } };
+  const U = { uF: { value: C.fog }, uZ: { value: C.zen }, uH: { value: .5 }, uG: { value: 1 }, uT: { value: 0 }, tN: { value: grit() } };
   const m = new THREE.ShaderMaterial({ uniforms: U, side: THREE.BackSide, depthWrite: false, depthTest: false, vertexShader: `varying vec3 vD;void main(){vD=position;vec4 p=projectionMatrix*viewMatrix*vec4(position+cameraPosition,1.);gl_Position=p.xyww;}`,
     fragmentShader: `varying vec3 vD;uniform vec3 uF,uZ;uniform float uH,uG,uT;
-float h2(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
+uniform sampler2D tN;float vn(vec2 p){vec2 i=floor(p),f=p-i;f=f*f*(3.-2.*f);return texture2D(tN,(i+f+.5)/128.).r;}
 void main(){vec3 d=normalize(vD);float y=max(d.y,0.);vec3 c=mix(uF,uZ,1.-exp(-y/uH));
-vec2 p=d.xz/(y+.22);float n=vn(p*1.3+uT*.012)*.55+vn(p*3.1-uT*.018)*.3+vn(p*7.+uT*.02)*.15;   // thin cloud, lit from behind by a moon you never see
-float g=max(dot(d,normalize(vec3(-.55,.34,-.76))),0.);c+=vec3(.021,.034,.041)*(pow(g,5.)*.9+pow(g,26.)*1.1)*(.45+n*1.1)*uG;c*=1.+(n-.5)*.34*smoothstep(0.,.18,y);
+vec2 p=d.xz/(y+.20),w=vec2(.32,.95)*uT,q=vec2(vn(p*.9+w*.010),vn(p*.9+7.3-w*.008));   // thin cloud in two decks that drift past each other, folded by its own wind, lit from behind by a moon you never see
+float lo=vn(p*1.25+q*1.3+w*.016)*.52+vn(p*2.9+q*2.1+w*.026)*.27+vn(p*6.3-q*1.7+w*.034)*.14+vn(p*13.7+w*.05)*.07,hi=vn(p*vec2(.7,1.7)+q*.8-w*.007+3.1)*.6+vn(p*vec2(1.9,5.1)+q-w*.011)*.4,n=lo*.72+hi*.28,g=max(dot(d,normalize(vec3(-.55,.34,-.76))),0.),g5=pow(g,5.);
+float thin=1.-smoothstep(.34,.66,lo),rim=smoothstep(.30,.46,lo)*(1.-smoothstep(.46,.64,lo));   // edges of the cloud pass the most light
+c+=vec3(.021,.034,.041)*((g5*.85+pow(g,26.)*.9)*(.40+n*1.0)+g5*rim*.55+pow(g,60.)*thin*1.6)*uG;c*=1.+(n-.5)*.55*smoothstep(0.,.20,y);
 gl_FragColor=vec4(c,1.);}` });
   const sky = new THREE.Mesh(new THREE.SphereGeometry(500, 32, 16), m); sky.frustumCulled = false; sky.renderOrder = -10; scene.add(sky);
   const N = 1100, r = rng(77), p = [], b = []; for (let i = 0; i < N; i++) { const y = Math.pow(r(), 1.25) * .97 + .02, a = r() * TAU, h = Math.sqrt(1 - y * y); p.push(h * Math.cos(a) * 480, y * 480, h * Math.sin(a) * 480); b.push(.25 + Math.pow(r(), 5) * 1.9, r() * TAU); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('aB', new THREE.Float32BufferAttribute(b, 2));
   const SU = { uK: { value: 0 }, uS: { value: 2 }, uT: { value: 0 } };
   const sm = new THREE.ShaderMaterial({ uniforms: SU, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-    vertexShader: `attribute vec2 aB;uniform float uK,uS,uT;varying float v;void main(){vec3 d=normalize(position);v=aB.x*uK*smoothstep(.03,.3,d.y)*(.85+.15*sin(uT*.7+aB.y));gl_Position=(projectionMatrix*viewMatrix*vec4(position+cameraPosition,1.)).xyww;gl_PointSize=uS*(.8+aB.x*.7);}`,
-    fragmentShader: `varying float v;void main(){float r=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(vec3(.72,.86,.95)*v*max(0.,1.-r*r),1.);}` });
+    vertexShader: `attribute vec2 aB;uniform float uK,uS,uT;varying float v,tint;void main(){vec3 d=normalize(position);float lw=1.-smoothstep(.05,.6,d.y);v=aB.x*uK*smoothstep(.03,.3,d.y)*(.86+(.10+.16*lw)*sin(uT*(.7+1.3*fract(aB.y*3.7))+aB.y));tint=fract(aB.y*5.3);gl_Position=(projectionMatrix*viewMatrix*vec4(position+cameraPosition,1.)).xyww;gl_PointSize=uS*(.8+aB.x*.7);}`,
+    fragmentShader: `varying float v,tint;void main(){float r=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(mix(vec3(.62,.80,1.),vec3(.98,.86,.70),smoothstep(.55,1.,tint))*v*max(0.,1.-r*r),1.);}` });
   const st = new THREE.Points(g, sm); st.frustumCulled = false; st.renderOrder = -9; scene.add(st);
-  return { U, SU };
+  return { U, SU, all: [sky, st] };
 }
 export class Section {
   constructor(scene, seed) { this.g = new THREE.Group(); this.r = rng(seed); this.col = []; this.x0 = 0; this.z0 = 0; this.g.visible = false; scene.add(this.g); }
@@ -77,11 +81,12 @@ function buoyGeo() {
   K.add(rod([-.45, 1.86, -.19], [.45, 1.86, .19], .026, 8), dk);
   // light: caged glass on a small gallery
   K.in(at(0, BY, 0), k => { k.add(lathe([[0, -.36], [.30, -.36], [.31, -.35], [.31, -.325], [.18, -.31], [.15, -.22], [.17, -.20], [.17, -.165], [0, -.16]], 18), dk); k.add(lathe([[.10, .19], [.17, .19], [.185, .205], [.185, .225], [.12, .28], [.05, .31], [.03, .36], [.012, .37], [.01, .48], [0, .48]], 18), dk); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU, c = Math.cos(a), s = Math.sin(a); k.add(tube(curve([[c * .165, -.17, s * .165], [c * .195, -.06, s * .195], [c * .195, .08, s * .195], [c * .172, .21, s * .172]], 8), .0085, 6), dk); } for (const y of [-.05, .07]) k.add(torus(.195, .007, 24, 5), dk, at(0, y, 0, Math.PI / 2)); });
-  const B = new Kit(3), br = { ...P.brass, c: 0x8d7a55, r: .8 }; B.add(lathe([[0, .04], [.05, .04], [.05, .0], [.12, -.02], [.165, -.10], [.185, -.24], [.22, -.36], [.285, -.44], [.285, -.465], [.26, -.465], [.20, -.37], [.16, -.24], [.14, -.10], [0, -.06]], 24), br); for (const y of [-.12, -.35]) B.add(torus(y < -.2 ? .218 : .172, .008, 24, 5), br, at(0, y, 0, Math.PI / 2)); B.add(rod([0, -.06, 0], [0, -.46, 0], .012, 6), P.iron); B.add(ball(.04, 9, 6), P.iron, at(0, -.47, 0));
-  return [K.build({ ao: { cell: .06, dist: .5, k: .85 } }), B.build(), toGeo(lathe([[.105, -.165], [.150, -.10], [.162, 0], [.150, .11], [.11, .19]], 18))];
+  const B = new Kit(3), br = { ...P.brass, c: 0x8d7a55, r: .8 }; B.add(lathe([[0, .04], [.05, .04], [.05, .0], [.12, -.02], [.165, -.10], [.185, -.24], [.22, -.36], [.285, -.44], [.285, -.465], [.26, -.465], [.20, -.37], [.16, -.24], [.14, -.10], [0, -.06]], 24), br); for (const y of [-.12, -.35]) B.add(torus(y < -.2 ? .218 : .172, .008, 24, 5), br, at(0, y, 0, Math.PI / 2)); const CL = new Kit(4); CL.add(rod([0, 0, 0], [0, -.40, 0], .012, 6), P.iron); CL.add(ball(.075, 10, 7, 1.15), P.iron, at(0, -.42, 0));
+  return [K.build({ ao: { cell: .06, dist: .5, k: .85 } }), B.build(), toGeo(lathe([[.105, -.165], [.150, -.10], [.162, 0], [.150, .11], [.11, .19]], 18)), CL.build()];
 }
-export function makeBuoy(scene) {
-  UG ??= buoyGeo(); const g = new THREE.Group(), bell = new THREE.Mesh(UG[1], M.solid); g.add(new THREE.Mesh(UG[0], M.solid), bell); bell.position.y = 1.82; const b = light(g, 0, BY, 0, 1.15, UG[2]); g.visible = false; scene.add(g);
-  return { g, bell, lamp: new Lamp({ bulb: b, power: .8 }), place(x, z) { g.position.set(x, 0, z); g.visible = true; }, bob(sea, t) { if (!g.visible) return; const p = g.position, s = sea.slope(p.x, p.z, this.s ??= {}); p.y = sea.h(p.x, p.z) * .85; g.rotation.set(s.y * .9 + Math.sin(t * 1.1) * .02, 0, -s.x * .9 + Math.sin(t * .8 + 1) * .02); bell.rotation.set(-g.rotation.x * 1.6 + Math.sin(t * 2.3) * .03, 0, -g.rotation.z * 1.6 + Math.sin(t * 1.9) * .03); this.lamp.x = p.x - s.x * 2; this.lamp.y = p.y + BY; this.lamp.z = p.z - s.y * 2; } };
+let nb = 0; export function makeBuoy(scene) {
+  UG ??= buoyGeo(); const g = new THREE.Group(), bell = new THREE.Mesh(UG[1], M.solid), clap = new THREE.Mesh(UG[3], M.solid); g.add(new THREE.Mesh(UG[0], M.solid), bell, clap); bell.position.y = 1.82; clap.position.y = 1.76; const b = light(g, 0, BY, 0, 1.15, UG[2]), p = g.position; g.visible = false; g.rotation.order = 'YXZ'; scene.add(g);
+  return { g, bell, clap, m: new Bob(++nb), x: 0, z: 0, lamp: new Lamp({ bulb: b, power: .8 }), place(x, z) { this.x = x; this.z = z; p.set(x, 0, z); g.visible = true; },
+    bob(dt, t, waves) { if (!g.visible) return 0; const m = this.m; m.update(dt, this.x, this.z, t, waves); p.set(this.x + m.ox, m.y, this.z + m.oz); g.rotation.set(m.ax, 0, m.az); clap.rotation.set(m.cx, 0, m.cz); g.updateMatrixWorld(); const e = g.matrixWorld.elements; this.lamp.x = p.x + e[4] * BY; this.lamp.y = p.y + e[5] * BY; this.lamp.z = p.z + e[6] * BY; return m.ring; } };
 }
 export { cl };

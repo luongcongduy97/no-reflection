@@ -74,4 +74,4 @@ Made for **The Light Blinks Twice** jam, December 2026.
 
 ### Technical notes
 
-Runs in the browser with WebGL 2 (current Chrome, Edge, Firefox or Safari). Headphones recommended. If it runs slowly, the game lowers its own resolution.
+Runs in the browser with WebGL 2 (current Chrome, Edge, Firefox or Safari). Headphones recommended. The sea, the boat's wake, the swinging lantern, the pennant and the bells on the buoys are simulated live, so no two crossings are quite the same. If it runs slowly, the game lowers its own resolution and effects.
