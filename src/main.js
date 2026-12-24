@@ -32,7 +32,7 @@ let W = 1, H = 1, scale = 1, starPx = 2;
 function resize() { W = innerWidth; H = innerHeight; const pr = Math.min(devicePixelRatio || 1, 2, Math.max(1, Math.sqrt(2.6e6 / (W * H)))) * scale; renderer.setPixelRatio(1); const w = Math.max(2, W * pr | 0), h = Math.max(2, H * pr | 0); renderer.setSize(w, h, false); post.size(w, h); water.size(w * .5, h * .5); cam.aspect = W / H; starPx = Math.max(1.4, h / 620); fx.U.uS.value = h / 720 * 1.4; }
 addEventListener('resize', resize);
 // ---------- game state ----------
-const G = { t: 0, mode: 'warn', reduced: opt.reduced, ctrl: false, cap: 1, lampFog: 1 / 260, haze: 1, sig: 0, hold: 0, lastTap: -9, lastFlare: -9, choice: false, wrong: [0, 0, 0], ck: { ch: 'start', i: 0 }, quiet: false, auto: null, boost: 1, ending: null };
+const G = { t: 0, mode: 'warn', reduced: opt.reduced, ctrl: false, cap: 1, lampFog: 1 / 260, haze: 1, sig: 0, hold: 0, lastTap: -9, lastFlare: -9, choice: false, gate: null, wrong: [0, 0, 0], ck: { ch: 'start', i: 0 }, quiet: false, auto: null, boost: 1, ending: null };
 const E = { fogD: .011, stars: 0, rough: .3, wind: .5, mir: 1, haze: 1, lf: 1 / 260, veil: 1, exp: 1, clear: 0, me: 0 }, ET = { ...E }, ER = { fogD: .35, stars: .3, rough: .55, wind: .4, mir: .45, haze: .5, lf: .4, veil: 1, exp: 1.6, clear: .3, me: .35 };
 const FOG0 = C.fog.clone(), ZEN0 = C.zen.clone(), FOG1 = new THREE.Color(0x1a323d), ZEN1 = new THREE.Color(0x060f17);
 const boat = makeBoat(scene, true), shade = makeShade(boat.geo), hull = new Hull(), B = { x: 0, z: 0, h: 0, v: 0, s: 0, w: 0, y: 0, helm: 0, thr: 0, acc: 0, shake: 0 }, own = boat.lamp; own.to = 1; own.rate = 4;
@@ -74,6 +74,7 @@ input.onUp = cut => { if (!cut && !G.quiet) audio.lamp('up'); G.hold = 0; $('sbt
 // ---------- scripts ----------
 let main = null; const side = []; const run = g => { main = new Script(g); }, also = g => side.push(new Script(g));
 const until = (f, max = 1e9) => { const t0 = G.t; return () => f() || G.t - t0 > max; };
+const idle = () => say.cap.t <= 0 && say.recv.t <= 0;   // nothing is being said
 const signalled = max => { const s = G.sig; return until(() => G.sig > s, max); };
 const check = c => { G.ck = c; };
 function* stage1(i) {
@@ -81,30 +82,34 @@ function* stage1(i) {
   if (!i) {
     yield 1; const x = B.x, z = B.z; hint(input.touch ? 'Drag on the left to steer.' : 'Steer with <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> or the arrow keys.', 40);
     also(function* () { yield () => Math.hypot(B.x - x, B.z - z) > 7; if (say.hint.s && /teer/.test(say.hint.s)) hint('', 0); }());
-    yield cap('02:13. The last mile home.', 3.4); yield cap('The harbor keeper taught you one rule.', 3.4); blink([LH]); yield .6; yield cap('Two blinks means come home.', 4);
+    yield cap('02:13. The last mile home.', 3.4); yield cap('The keeper taught you a rhyme.', 3.4); blink([LH]); yield .6; yield cap('Two blinks means come home.', 4);
   }
+  G.gate = S1B[2][1] + 50;
   for (; i < 3; i++) {
     const b = sb[i], nx = i < 2 ? sb[i + 1] : FK[0].buoy; yield () => near(b, 22) || D() > S1B[i][1] + 6; check({ ch: 'start', i });
     const s = G.sig; if (i < 2) hint(i ? 'Signal again. ' + SPC(2) + '.' : 'Answer the light. ' + SPC(2) + '.', 60); yield until(() => G.sig > s || D() > S1B[i][1] + 34, i < 2 ? 1e9 : 7);
     if (G.sig === s && i === 2) { hint(SPC(2) + ' to signal.', 30); yield () => G.sig > s || D() > S1B[i][1] + 34; }
     hint('', 0); G.busy = true; yield 1; blink([LH, nx.lamp]); nx.lamp.to = 1; yield 1.2; G.busy = false;
     yield cap(['It answers. A buoy lights up ahead.', 'The next one lights. Follow it.', 'One more. The harbor is close.'][i], 3.8);
+    if (i < 2) yield cap(['Fine rain. Your sleeves stay dry.', 'A name is cut into the iron. You don\'t stop.'][i], 3.6);
   }
   start('fork', 0, true);
 }
-const T1 = [['Two lights answer.', 'The same blink. The same two notes.', 'Only one of them is real.'], ['Three lights, far off in the fog.', 'Your own lamp is too bright to see past.'], ['Rough water. It breaks every light to pieces.', 'Wait for the sea to lie still. Then look.']];
-const T2 = [['This one lies on the water. It is real.', 'The other light never touched the sea.'], ['It lies on the water. It is real.', 'You have learned to look down.'], ['Real. Its light lies long on the water.', 'The harbor is just ahead.']];
+const T1 = [['Two lights answer.', 'The same blink. The same two notes.', 'Only one of them is real.', 'Something out here has learned your signal.'], ['Three lights, far off in the fog.', 'Your own lamp is too bright to see past.'], ['Rough water. It breaks every light to pieces.', 'Wait for the sea to lie still. Then look.', 'You were never good at waiting.']];
+const T2 = [['This one lies on the water. It is real.', 'The other light never touched the sea.', 'Look below. That was the second line.'], ['It lies on the water. It is real.', 'You have learned to look down.', '…Haskel here. Are you the harbor?', 'Dim your own. You remember that one too.'], ['Real. Its light lies long on the water.', 'The harbor is just ahead.', 'There was a last line. You can\'t find it.']];
+const T0 = [['…Wren? Love, Tam\'s taken the little boat.'], ['…I see your lamp, Wren.', '…Watch Wren\'s light, Tam.'], ['…Tam\'s in, love. Now you.', '…Not yet. Wait for it to lie still.']];   // the receiver. A call that starts with … is from that night, not from this one
 function light(f) { f.lit = true; f.b.forEach(b => { b.lamp.to = 1; }); blink(f.b.map(b => b.lamp)); }
 function deal(f) { let n; do n = Math.random() * f.xs.length | 0; while (f.last != null && n === f.last && f.xs.length > 2 && Math.random() < .7); f.last = f.tru = n; f.b.forEach((b, i) => b.real(i === n)); }
 function* fork(k, again) {
-  const f = FK[k], w = G.wrong[k]; LH.to = 0; yield () => D() > f.bd - 18; check({ ch: 'fork', i: k }); if (f.buoy.lamp.to < 1) f.buoy.lamp.to = 1;
+  const f = FK[k], w = G.wrong[k]; LH.to = 0; G.gate = f.ld - (k === 1 ? 85 : 60); if (!again) for (const l of T0[k]) yield recv(l, 3.4); else if (!k && w === 1) recv('…Saltmere? Is that you, Saltmere?', 4);
+  yield () => D() > f.bd - 18; check({ ch: 'fork', i: k }); if (f.buoy.lamp.to < 1) f.buoy.lamp.to = 1;
   if (!again) yield cap(['The lighthouse is gone. Fog took it.', 'Another buoy. The fog is thicker here.', 'The wind turns. The sea gets up.'][k], 3.2);
   const s = G.sig; if (!f.lit) { hint(SPC(2) + ' to signal.', 60); yield () => G.sig > s || D() > f.bd + 40; hint('', 0); yield .9; light(f); yield 1.6; }
   also(function* () { while (f.lit) { yield 5.2; if (f.lit) blink(f.b.map(b => b.lamp), { loud: .75, strip: false }); } }());
   also(function* () { while (f.lit) { yield signalled(); yield .8; if (f.lit) blink(f.b.map(b => b.lamp)); } }());
-  if (!again) for (const l of T1[k]) yield cap(l, 3.3); else if (w < 2) yield cap('The lights are back. Look again.', 3);
-  if (k === 1) { const h = own.on; hint(SPC(1) + ' to put your lamp out.', 26); yield until(() => own.on < .25, 26); hint('', 0); if (!again) yield cap('In the dark, the water shows more.', 3.6); }
-  if (w >= 2) hint('Look at the water below each light. A real light lies on it.', 60); else if (w === 1 && k !== 1) hint('Look below the lights.', 8);
+  if (!again) for (const l of T1[k]) yield cap(l, 3.3); else if (w < 2) { yield idle; yield cap('The lights are back. Look again.', 3); }
+  if (k === 1) { const h = own.on; hint(SPC(1) + ' to put your lamp out.', 26); G.gate = null; yield until(() => own.on < .25, 26); hint('', 0); G.gate = f.ld - 60; if (!again) { yield cap('In the dark, the water shows more.', 3.6); yield cap('Yet the water beside you gets no darker.', 3.8); } }
+  G.gate = null; if (w >= 2) hint('Look at the water below each light. A real light lies on it.', 60); else if (w === 1 && k !== 1) hint('Look below the lights.', 8);
 }
 function* wrong(k, i) {
   const f = FK[k]; G.ctrl = false; f.lit = false; G.wrong[k]++; hush(); f.b[i].lamp.rate = 6; f.b.forEach(b => { b.lamp.to = 0; }); ET.fogD = .05; audio.veil(1); yield .25; cap(G.wrong[k] > 1 ? 'Nothing under this one either.' : 'There was nothing under that light.', 2.6); yield .55; $('fade').classList.add('on'); yield 1.15;
@@ -112,41 +117,43 @@ function* wrong(k, i) {
 }
 function* right(k, i) {
   const f = FK[k]; f.lit = false; f.done = true; hush(); side.length = 0; f.b.forEach((b, j) => { if (j !== i) b.lamp.to = 0; }); blink([f.b[i].lamp]);
-  if (k === 2) roughAt(.1); yield .7; for (const l of T2[k]) yield cap(l, 3.4); start(k < 2 ? 'fork' : 'act3', k + 1, true);
+  G.gate = f.ld + 45; if (k === 2) roughAt(.1); yield .7; for (const l of T2[k]) yield l[0] === '…' ? recv(l, 3.4) : cap(l, 3.4); start(k < 2 ? 'fork' : 'act3', k + 1, true);
 }
 const roughAt = v => { ET.rough = v; };
 function* act3() {
-  Object.assign(ET, { fogD: .0028, stars: 1, rough: .0, wind: .1, haze: .55, lf: 1 / 620, veil: 1, clear: 1 }); LH.to = 1; audio.pad('still', .10, 4); quay(1); fisherAt(-19, 168, .5); fisher.lamp.to = 1;
+  Object.assign(ET, { fogD: .0028, stars: 1, rough: .0, wind: .1, haze: .55, lf: 1 / 620, veil: 1, clear: 1 }); LH.to = 1; audio.pad('still', .10, 4); quay(1); G.gate = 128; fisherAt(-19, 168, .5); fisher.lamp.to = 1;
   yield 1.5; yield cap('The fog lets go of the water.', 3.6); yield () => D() > 26; blink([LH, cb[0].lamp]); cb[0].lamp.to = 1; yield 2.4; yield cap('The harbor answers.', 3); yield cap('You had not signaled yet.', 3.8);
-  also(function* () { let n = 0; for (;;) { yield signalled(); if (D() > 280 || D() > 415) continue; yield 2.2; if (n++ < 1) cap('No answer.', 2.6); } }());
+  let asked = 0; also(function* () { yield signalled(); yield 2.2; asked = 1; }()); const none = function* () { if (asked === 1) { asked = 2; yield cap('No answer.', 2.6); } };   // you may signal at any time; the silence is noticed at the next gap in the story
   yield () => D() > S3B[0][1] - 8; check({ ch: 'act3', i: 0 }); cb[1].lamp.to = 1; cb[2].lamp.to = 1;
-  yield () => D() > 112; cap('A fishing boat. Its lamp lies on the water, like a road.', 3.8); yield () => D() > 137; fisher.lamp.to = 0; yield 1.3; yield cap('It puts its lamp out as you come near.', 3.8);
-  yield () => D() > 196; blink([LH]); yield 1.4; yield recv('Harbor to all boats.', 2.6); yield recv('There is a light in the channel.', 3.2);
+  yield () => D() > 112; G.gate = 172; yield* none(); yield cap('A fishing boat. Its lamp lies on the water, like a road.', 3.8); yield recv('Tam, you\'re closest. Lamp out. Stay put.', 3.4); yield () => D() > 137; fisher.lamp.to = 0; G.gate = 205; yield 1.3; yield cap('It puts its lamp out as you come near.', 3.8);
+  yield recv('Mum. It\'s right beside me.', 3); yield recv('Don\'t look at it. Watch my light.', 3.2); G.gate = 262;
+  yield () => D() > 196; yield* none(); blink([LH]); yield 1.4; yield recv('Harbor to all boats.', 2.6); yield recv('There is a light in the channel.', 3.2);
   also(function* () { const o = HB.wins.slice().sort((a, b) => (a.z + Math.abs(a.x) * .4) - (b.z + Math.abs(b.x) * .4)); for (const w of o) { w.to = 0; const p = from(sec.x0 + w.x, sec.z0 - w.z); audio.shutter(p.az); yield .34; } }());
   also(function* () { yield 2; for (const q of HB.lampsQ.slice(2)) { q.lamp.to = 0; yield .8; } }());
-  yield recv('It blinks twice, like ours.', 3.4); yield () => D() > 252; G.auto = { x: 1.2, d: 301, v: 5.2, stop: 26 }; G.ctrl = false; yield cap('One by one, the windows go dark.', 3.6);
+  yield recv('It blinks twice, like ours.', 3.4); yield recv('Same light. Eleventh winter.', 3.4); yield () => D() > 252; G.auto = { x: 1.2, d: 301, v: 5.2, stop: 26 }; G.ctrl = false; yield cap('One by one, the windows go dark.', 3.6);
   yield () => D() > 280; recv('Look at the water under it.', 6); rigTo('look'); yield () => D() > 297; yield 2.4; hint(SPC(2) + '.', 20); yield signalled(11); hint('', 0); yield 2.6;
-  yield cap('The buoy has a light below it. So do the stars.', 4); yield cap('Under your lamp there is only water.', 4.4); yield 1; yield cap('They were never calling you. They were talking about you.', 4.6);
-  rigTo('follow'); G.auto = null; G.ctrl = true; yield () => D() > 404; start('mouth', 0, true);
+  yield cap('The buoy has a light below it. So do the stars.', 4); yield cap('Under your lamp there is only water.', 4.4); yield cap('All night you looked under every light but one.', 4.6); yield 1; yield cap('No one is calling you. They are talking about you.', 4.6);
+  rigTo('follow'); G.auto = null; G.ctrl = true; G.gate = 420; yield cap('This time you read the name on the buoy. Wren.', 4.4); yield recv('Don\'t follow it, Tam. Haskel did.', 3.4); yield cap('Haskel asked if you were the harbor.', 3.8); yield cap('They learned that blink from you.', 4); yield () => D() > 404; start('mouth', 0, true);
 }
 function* mouth() {
   check({ ch: 'mouth', i: 0 }); G.ctrl = false; G.auto = { x: 0, d: 424, v: 4.2, stop: 16 }; rigTo('mouth'); yield () => D() > 418; yield .6; blink([LH]); yield 2.2;
   yield cap('The lighthouse blinks twice.', 3); yield cap('To them it means come home.', 3.2); yield cap('To you it means stay away.', 3.8);
+  yield recv('It\'s Mum, Wren. Blink twice and I\'ll open.', 4.2); yield cap('The last line comes back. Nothing under? Let it go.', 4.6); yield cap('You thought she meant the other lights.', 4);
   audio.pad('none', 0, 2); hint(`${SPC(2)} to ask them to let you in.<br>${SPC(1)} to let your lamp go out.`, 1e6); G.lastTap = -9; G.hold = -1; G.want = null; G.choice = true; also(function* () { for (;;) { yield 9; if (G.choice) blink([LH], { loud: .6 }); } }());
   yield () => G.want; const w = G.want; G.choice = false; hint('', 0); side.length = 0; hush(); run(w === 'a' ? endA() : endB());
 }
 function* endA() {   // everyone welcomes you in, and the harbor becomes what you are
-  G.ending = 'a'; G.quiet = true; audio.pad('home', .13, 3); yield 1.8; blink([LH]); yield 2.4; yield recv('Come home.', 3.2);
+  G.ending = 'a'; G.quiet = true; audio.pad('home', .13, 3); yield 1.8; blink([LH]); yield 2.4; yield recv('Come home, Wren.', 3.2);
   also(function* () { for (const q of HB.lampsQ) { q.lamp.to = 1; yield .5; } }()); also(function* () { const o = HB.wins.slice().sort((a, b) => a.z - b.z); for (const w of o) { w.to = 1.15; yield .28; } }());
   HB.ppl.visible = true; G.auto = { x: 0, d: 524, v: 5.4, stop: 40 }; rigTo('home'); yield cap('A window lights. Then another.', 4); yield () => D() > 446; audio.bell(.20, { az: .35, d: 40, big: true });
   yield cap('Someone rings a bell for you.', 3.8); ET.mir = 0; also(function* () { for (const q of HB.lampsQ) { q.fade = 1; yield .75; } }()); LH.fade = 1; audio.bell(.16, { az: .3, d: 45, big: true });
-  yield cap('They are so glad. They wave, and call your name.', 4.4); yield 1.2; rigTo('home2'); yield cap('No one looks down at the water.', 5); yield 3; endCard('a');
+  yield cap('They are so glad. They wave, and call your name.', 4.4); yield cap('Tam\'s lamp comes back. Nothing lies under it.', 4.2); yield 1.2; rigTo('home2'); yield cap('Your mother does not wave. She looks at the water.', 4.6); yield cap('No one else looks down.', 5); yield 3; endCard('a');
 }
 function* endB() {   // you keep the channel dark, somebody else gets home, and the water finally shows you
   G.ending = 'b'; G.quiet = true; own.to = 0; own.rate = 3; audio.pad('away', .12, 4); yield 1; audio.bell(.06, { az: -.4, d: 120 }); yield cap('Your lamp goes out.', 3.4);
   fisherAt(-8, 300, 0); FS.v = 6.2; FS.on = true; fisher.lamp.on = 0; fisher.lamp.to = 1; G.auto = { x: 20, d: 250, v: 3.6, stop: 0 }; rigTo('leave'); yield cap('The dark is not as dark as you thought.', 4.2);
-  yield until(() => D() - (sec.z0 - FS.z) < 38, 14); yield cap('A boat comes by, going home.', 4); yield until(() => sec.z0 - FS.z > 392, 14); blink([LH]); yield 2; cap('Behind you, the light blinks twice.', 4);
-  also(function* () { for (const w of HB.wins) { w.to = .9; yield .2; } }()); quay(1); yield 3.2; rigTo('under'); G.auto.v = 1.4; yield 2.6; ET.me = 1; audio.answer(); $('clock').textContent = '02:14'; yield 2; yield cap('And on the black water, for the first time,', 3.6); yield cap('there is a boat under yours.', 5.2); rigTo('after'); G.auto.v = .5; yield 3.4; endCard('b');
+  yield until(() => D() - (sec.z0 - FS.z) < 38, 14); yield cap('A boat comes by, going home.', 4); yield cap('That night, your light brought Tam home.', 4); yield cap('Tonight, your dark does.', 4); yield until(() => sec.z0 - FS.z > 392, 14); blink([LH]); yield 2; const w = cap('Behind you, the light blinks twice.', 4);
+  also(function* () { for (const w of HB.wins) { w.to = .9; yield .2; } }()); quay(1); yield w; yield cap('Far out, other lights lie down on the water.', 4); rigTo('under'); G.auto.v = 1.4; yield recv('Goodnight, Wren.', 3.2); ET.me = 1; audio.answer(); $('clock').textContent = '02:14'; yield 2; yield cap('And on the black water, for the first time,', 3.6); yield cap('there is a boat under yours.', 5.2); rigTo('after'); G.auto.v = .5; yield 3.4; endCard('b');
 }
 function quay(v) { HB.lampsQ.forEach(q => { q.lamp.to = v; q.fade = 0; q.lamp.reflect = 1; }); LH.fade = 0; LH.reflect = 1; }
 function fisherAt(x, d, h) { FS.x = S3.x0 + x; FS.z = S3.z0 - d; FS.h = h; FS.v = 0; FS.on = true; fisher.g.visible = true; hullF.reset(); fisher.reset(); }
@@ -160,7 +167,7 @@ function placeFork(k, x, z) { const f = FK[k]; f.s.place(x, z); f.s.set = true; 
 function placeEnd(x, z) { S3.place(x, z); S3.set = true; cb.forEach((b, i) => b.place(x + S3B[i][0], z - S3B[i][1])); for (const q of HB.lampsQ) { q.lamp.x = x + q.x; q.lamp.y = 5.7; q.lamp.z = z - q.d; } }
 const beaconPos = (k, i) => FK[k].b[i].g.position;
 function start(ch, i = 0, flow = false) {   // flow: carried on from the chapter before, nothing jumps
-  side.length = 0; G.busy = false; G.choice = false; G.want = null;
+  side.length = 0; G.busy = false; G.choice = false; G.want = null; G.gate = null;
   // nothing further along the route exists yet: a second run must not show places left over from the first
   const ahead = ch === 'start' ? 0 : ch === 'fork' ? i : 3; FK.forEach((f, j) => { if (j > ahead) f.s.set = false; if (j > ahead || (j === ahead && !(flow && ch === 'fork'))) f.b.forEach(b => { b.lamp.to = b.lamp.on = 0; }); }); if (ahead < 3) S3.set = false;
   if (ch === 'start') { sec = S1; world('start', 0); run(stage1(i)); }
@@ -200,6 +207,7 @@ function struck(hit, p = 1) {   // the hull has run into something solid
 }
 function moveBoat(dt) {
   let st = G.ctrl ? input.steer() : 0, dr = G.ctrl ? input.drive() : 0, vm = 7;
+  if (dr > 0 && G.gate !== null) dr *= cl((G.gate - D()) / 40, .1, 1);   // G.gate: how far along this section the story has got to. Nobody outruns a line, and nobody is stopped
   if (G.auto) { const a = G.auto, tx = sec.x0 + a.x - B.x, tz = sec.z0 - a.d - B.z, L = Math.hypot(tx, tz), want = Math.atan2(tx, -tz); if (L > 2.5) st = cl(angd(B.h, want) * 1.6, -1, 1) * cl(L / 7); vm = a.v; dr = a.stop ? cl(L / a.stop) : 1; if (L < 2.5) dr = 0; }
   const n = Math.max(1, Math.ceil(dt * 60)); sea.slope(B.x, B.z, sl); for (let i = 0; i < n; i++) sail(B, dt / n, { drive: dr, steer: st, top: vm, auto: !!G.auto, slope: sl });
   // the current keeps you in the channel: never a wall, never a way to get lost

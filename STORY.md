@@ -1,6 +1,6 @@
 # No Reflection: kịch bản mở rộng
 
-> Có spoiler toàn bộ. Đây là bản đề xuất, chưa đưa vào game.
+> Có spoiler toàn bộ. Mức 1 (toàn bộ lời thoại) đã có trong game từ bản 1.4. Mức 2 và 3 chưa làm.
 > Giữ nguyên: twist chính (bạn là ngọn đèn không có bóng), hai kết thúc, một nút bấm, ba ngã rẽ.
 
 ## 1. Bản hiện tại còn mỏng ở đâu
@@ -129,10 +129,10 @@ Cảm giác: từ nhẹ nhõm sang lạnh người. Đây là nơi các sợi d�
 
 | | Lời trong game | Ý nghĩa |
 |---|---|---|
+| mới | This time you read the name on the buoy. Wren. | Trả lại manh mối ở màn 1, lúc phao còn ngay bên cạnh |
 | mới | Radio: Don't follow it, Tam. Haskel did. | Đèn từng hỏi "bạn có phải bến không" |
 | mới | Haskel asked if you were the harbor. | Nối thẳng cho người chơi |
-| mới | They learned that blink from you. | Đèn giả là nạn nhân của bạn |
-| mới | This time you read the name on the buoy. Wren. | Trả lại manh mối ở màn 1 |
+| mới | They learned that blink from you. | Đèn giả là nạn nhân của bạn. Câu khép của màn |
 
 ### Cửa cảng: lựa chọn (`mouth`)
 
@@ -141,6 +141,7 @@ Hai kéo co đều đến từ mẹ: **tình thương** (mở cửa) và **lời
 | | Lời trong game |
 |---|---|
 | giữ | The lighthouse blinks twice. |
+| giữ | To them it means come home. / To you it means stay away. |
 | mới | Radio: It's Mum, Wren. Blink twice and I'll open. |
 | mới | The last line comes back. Nothing under? Let it go. |
 | mới | You thought she meant the other lights. |
@@ -188,4 +189,4 @@ Không câu mới nào được nói đến bóng của **thuyền bạn** trư�
 | 2. Nhỏ, đáng làm | Kết A: đưa thuyền Tam ra sau bạn, đèn sáng lại với `reflect = 0`. Kết B: vài đèn xa in bóng rồi tắt lần lượt. Cuộc gọi cũ có kiểu chữ mờ hơn | `src/main.js`, `src/style.css` |
 | 3. Nếu còn giờ | Thùng cá trôi ở ngã rẽ 2 ("The knot on it is one you tie."), tên khắc thật trên phao | `src/world.js`, `src/props.js` |
 
-Thời lượng ước tính tăng từ 5–8 phút lên khoảng 7–10 phút (chưa đo). Khi áp dụng cần sửa trang itch: thời lượng, cảnh báo nội dung (thêm "gia đình, chết đuối"), và phần khai báo AI, vì cốt truyện không còn chỉ do tác giả viết.
+Nhịp kể: khi thuyền sắp chạy vượt lời kể, máy tự nhẹ bớt (`G.gate` trong `src/main.js`), không bao giờ dừng hẳn. Đo bằng bot chạy hết ga: 4,7 phút (bản 1.3) lên 6,2 phút (bản 1.4). Lái chậm và hay dừng: khoảng 10 phút. Khi áp dụng cần sửa trang itch: thời lượng, cảnh báo nội dung (thêm "gia đình, chết đuối"), và phần khai báo AI, vì cốt truyện không còn chỉ do tác giả viết.
