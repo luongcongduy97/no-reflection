@@ -1,6 +1,6 @@
 # No Reflection: kịch bản mở rộng
 
-> Có spoiler toàn bộ. Mức 1 (lời thoại) có trong game từ bản 1.4, mức 2 (hình ảnh cho hai kết thúc) từ bản 1.5. Mức 3 chưa làm.
+> Có spoiler toàn bộ. Mức 1 (lời thoại) có trong game từ bản 1.4, mức 2 (hình ảnh cho hai kết thúc) từ bản 1.5, mức 3 (thùng cá trôi, tên khắc trên phao) từ bản 1.6.
 > Giữ nguyên: twist chính (bạn là ngọn đèn không có bóng), hai kết thúc, một nút bấm, ba ngã rẽ.
 
 ## 1. Bản hiện tại còn mỏng ở đâu
@@ -64,7 +64,7 @@ Cảm giác: yên, quen, hơi nhớ.
 | Mở đầu | sửa | The keeper taught you a rhyme. | Hướng dẫn | Người gác đèn là mẹ |
 | Mở đầu | giữ | Two blinks means come home. | Luật chơi | Câu 1 |
 | Phao 1 | mới | Fine rain. Your sleeves stay dry. | Văn tả | Mưa không chạm được bạn |
-| Phao 2 | mới | A name is cut into the iron. You don't stop. | Chi tiết phụ | Phao tưởng niệm Wren |
+| Phao 2 | mới | A name is cut into the iron. You don't stop. | Chi tiết phụ | Phao tưởng niệm Wren. Bảng tên nằm ở mặt sau phao: ai dừng lại và vòng ra sau sẽ đọc được "WREN 02:13" |
 
 ### Ngã rẽ 1: Nhìn xuống (`fork` 0)
 
@@ -87,6 +87,7 @@ Cảm giác: có người cần mình.
 |---|---|---|---|---|
 | Đang tới | mới | Radio: …I see your lamp, Wren. | Bến thấy mình | Mẹ thấy bạn, đêm đó |
 | Đang tới | mới | Radio: …Watch Wren's light, Tam. | Tam đang lạc, mau đi cứu | Đối xứng với câu "Don't look at it" ở màn 5 |
+| Trước phao | mới | A fish crate adrift. The knot on it is one you tie. | Có người ở cảng mình mất hàng | Mảnh vỡ từ thuyền của chính bạn. Thùng cá trên sàn thuyền buộc cùng dây đỏ, cùng nút |
 | Tắt đèn | giữ | In the dark, the water shows more. | | |
 | Ngay sau | mới | Yet the water beside you gets no darker. | Văn tả | Đèn bạn chưa bao giờ chiếu xuống nước |
 | Chọn đúng | mới | Radio: …Haskel here. Are you the harbor? | Đèn giả biết nói | Ông Haskel, người đã đi theo bạn |
@@ -129,7 +130,7 @@ Cảm giác: từ nhẹ nhõm sang lạnh người. Đây là nơi các sợi d�
 
 | | Lời trong game | Ý nghĩa |
 |---|---|---|
-| mới | This time you read the name on the buoy. Wren. | Trả lại manh mối ở màn 1, lúc phao còn ngay bên cạnh |
+| mới | This time you read the name on the buoy. Wren. | Trả lại manh mối ở màn 1. Máy quay rời thuyền đến sát bảng tên "WREN 02:13", ngọn hải đăng ở phía sau |
 | mới | Radio: Don't follow it, Tam. Haskel did. | Đèn từng hỏi "bạn có phải bến không" |
 | mới | Haskel asked if you were the harbor. | Nối thẳng cho người chơi |
 | mới | They learned that blink from you. | Đèn giả là nạn nhân của bạn. Câu khép của màn |
@@ -185,8 +186,8 @@ Không câu mới nào được nói đến bóng của **thuyền bạn** trư�
 
 | Mức | Việc | Đụng tới |
 |---|---|---|
-| 1. Chỉ chữ | Toàn bộ câu [mới] và [sửa], chỉnh thời gian chờ để không đè nhau | `src/main.js` |
-| 2. Nhỏ, đáng làm | Kết A: đưa thuyền Tam ra sau bạn, đèn sáng lại với `reflect = 0`. Kết B: vài đèn xa in bóng rồi tắt lần lượt. Cuộc gọi cũ có màu chữ bạc phai, khác màu hổ phách của tối nay | `src/main.js`, `src/style.css` |
-| 3. Nếu còn giờ | Thùng cá trôi ở ngã rẽ 2 ("The knot on it is one you tie."), tên khắc thật trên phao | `src/world.js`, `src/props.js` |
+| 1. Chỉ chữ (đã làm) | Toàn bộ câu [mới] và [sửa], chỉnh thời gian chờ để không đè nhau | `src/main.js` |
+| 2. Nhỏ, đáng làm (đã làm) | Kết A: đưa thuyền Tam ra sau bạn, đèn sáng lại với `reflect = 0`. Kết B: vài đèn xa in bóng rồi tắt lần lượt. Cuộc gọi cũ có màu chữ bạc phai, khác màu hổ phách của tối nay | `src/main.js`, `src/style.css` |
+| 3. Nếu còn giờ (đã làm) | Thùng cá trôi ở ngã rẽ 2, tên khắc thật trên phao. Ngã rẽ 2 dài thêm 40 m để có chỗ cho đoạn này | `src/world.js`, `src/props.js` |
 
-Nhịp kể: khi thuyền sắp chạy vượt lời kể, máy tự nhẹ bớt (`G.gate` trong `src/main.js`), không bao giờ dừng hẳn. Đo bằng bot chạy hết ga: 4,7 phút (bản 1.3) lên hơn 6 phút. Lái chậm và hay dừng: khoảng 10 phút.
+Nhịp kể: khi thuyền sắp chạy vượt lời kể, máy tự nhẹ bớt (`G.gate` trong `src/main.js`), không bao giờ dừng hẳn. Đo bằng bot chạy hết ga: 4,7 phút (bản 1.3) lên khoảng 7 phút (bản 1.6). Lái chậm và hay dừng: khoảng 11 phút.

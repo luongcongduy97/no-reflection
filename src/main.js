@@ -5,7 +5,7 @@ import { lamps, makeGlow, Lamp, P2 } from './lamps.js';
 import { sea, makeWater } from './water.js';
 import { WIND } from './sea.js';
 import { Hull, sail, collide } from './phys.js';
-import { C, foam, makeSky, Section, makeBeacon, makeBuoy, makeBoat, makeHarbor } from './world.js';
+import { C, foam, makeSky, Section, makeBeacon, makeBuoy, makeBoat, makeHarbor, makeCrate, nameplate, PLATE } from './world.js';
 import { makeFx } from './fx.js';
 import { makePost, VOL } from './post.js';
 import { makeShade } from './shade.js';
@@ -42,12 +42,12 @@ const FAR = Array.from({ length: 5 }, () => Object.assign(new Lamp({ y: 4.75, po
 // ---------- places ----------
 const S1 = new Section(scene, 5), S1B = [[6, 24], [-28, 118], [26, 214]];
 S1.row(1, 70, 62, 74); S1.row(-72, 166, -13, 168); S1.row(27, 262, 68, 258); for (const s of [-1, 1]) S1.row(s * 72, -30, s * 74, 262, 15, 6.5, 1.3);
-const FK = [{ xs: [-34, 34], bd: 40, ld: 190, w: 66 }, { xs: [-56, 0, 56], bd: 70, ld: 225, w: 90 }, { xs: [-56, 0, 56], bd: 70, ld: 225, w: 90 }].map((f, i) => {
+const FK = [{ xs: [-34, 34], bd: 40, ld: 190, w: 66 }, { xs: [-56, 0, 56], bd: 110, ld: 265, w: 90 }, { xs: [-56, 0, 56], bd: 70, ld: 225, w: 90 }].map((f, i) => {
   const s = new Section(scene, 31 + i * 9), L = f.ld; f.s = s; f.b = f.xs.map(() => makeBeacon(scene)); f.buoy = makeBuoy(scene); f.lit = false; f.tru = 0;
   if (i) { for (const q of [-1, 1]) { s.row(q * 28, L - 26, q * 28, L + 6, 8, 3.6, .55); s.row(q * 34, 14, q * 94, 96, 10, 5.5, 1.2); s.row(q * 95, 104, q * 92, L + 14, 13, 6.5, 1.3); } }
   else { s.row(0, L - 34, 0, L + 6, 8, 3.8, .6); for (const q of [-1, 1]) s.row(q * 73, 6, q * 66, L + 12, 14, 6.5, 1.3); }
   return f; });
-const S3 = new Section(scene, 88), HB = makeHarbor(S3), S3B = [[9, 62], [-15, 208], [-9, 309]], cb = S3B.map(() => makeBuoy(scene)), sb = S1B.map(() => makeBuoy(scene)); LH.bulb = HB.bulb;
+const S3 = new Section(scene, 88), HB = makeHarbor(S3), S3B = [[9, 62], [-15, 208], [-9, 309]], cb = S3B.map(() => makeBuoy(scene)), sb = S1B.map(() => makeBuoy(scene)), box = makeCrate(scene); LH.bulb = HB.bulb; nameplate(sb[1], true); nameplate(cb[2]);
 for (const q of [-1, 1]) { S3.row(q * 32, 12, q * 60, 60, 11, 4.5); S3.row(q * 66, 70, q * 74, 300, 32, 4.5, .8); }
 const secs = [S1, ...FK.map(f => f.s), S3]; let sec = S1;
 const D = () => sec.z0 - B.z, near = (b, r) => Math.hypot(b.g.position.x - B.x, b.g.position.z - B.z) < r;
@@ -102,9 +102,10 @@ const T0 = [['…Wren? Love, Tam\'s taken the little boat.'], ['…I see your la
 function light(f) { f.lit = true; f.b.forEach(b => { b.lamp.to = 1; }); blink(f.b.map(b => b.lamp)); }
 function deal(f) { let n; do n = Math.random() * f.xs.length | 0; while (f.last != null && n === f.last && f.xs.length > 2 && Math.random() < .7); f.last = f.tru = n; f.b.forEach((b, i) => b.real(i === n)); }
 function* fork(k, again) {
-  const f = FK[k], w = G.wrong[k]; LH.to = 0; G.gate = f.ld - (k === 1 ? 85 : 60); if (!again) for (const l of T0[k]) yield recv(l, 3.4); else if (!k && w === 1) recv('…Saltmere? Is that you, Saltmere?', 4);
+  const f = FK[k], w = G.wrong[k], far = f.ld - (k === 1 ? 85 : 60); LH.to = 0; G.gate = again ? far : f.bd + (k === 1 ? 0 : 15); if (!k && again && w === 1) recv('…Saltmere? Is that you, Saltmere?', 4);
+  if (!again) { if (k === 1) adrift(f); for (const l of T0[k]) yield recv(l, 3.4); if (k === 1) { yield () => box.z > B.z - 24; yield cap('A fish crate adrift. The knot on it is one you tie.', 4.4); } }
   yield () => D() > f.bd - 18; check({ ch: 'fork', i: k }); if (f.buoy.lamp.to < 1) f.buoy.lamp.to = 1;
-  if (!again) yield cap(['The lighthouse is gone. Fog took it.', 'Another buoy. The fog is thicker here.', 'The wind turns. The sea gets up.'][k], 3.2);
+  if (!again) yield cap(['The lighthouse is gone. Fog took it.', 'Another buoy. The fog is thicker here.', 'The wind turns. The sea gets up.'][k], 3.2); G.gate = far;
   const s = G.sig; if (!f.lit) { hint(SPC(2) + ' to signal.', 60); yield () => G.sig > s || D() > f.bd + 40; hint('', 0); yield .9; light(f); yield 1.6; }
   also(function* () { while (f.lit) { yield 5.2; if (f.lit) blink(f.b.map(b => b.lamp), { loud: .75, strip: false }); } }());
   also(function* () { while (f.lit) { yield signalled(); yield .8; if (f.lit) blink(f.b.map(b => b.lamp)); } }());
@@ -134,7 +135,8 @@ function* act3() {
   yield recv('It blinks twice, like ours.', 3.4); yield recv('Same light. Eleventh winter.', 3.4); yield () => D() > 252; G.auto = { x: 1.2, d: 301, v: 5.2, stop: 26 }; G.ctrl = false; yield cap('One by one, the windows go dark.', 3.6);
   yield () => D() > 280; recv('Look at the water under it.', 6); rigTo('look'); yield () => D() > 297; yield 2.4; hint(SPC(2) + '.', 20); yield signalled(11); hint('', 0); yield 2.6;
   yield cap('The buoy has a light below it. So do the stars.', 4); yield cap('Under your lamp there is only water.', 4.4); yield cap('All night you looked under every light but one.', 4.6); yield 1; yield cap('No one is calling you. They are talking about you.', 4.6);
-  rigTo('follow'); G.auto = null; G.ctrl = true; G.gate = 420; yield cap('This time you read the name on the buoy. Wren.', 4.4); yield recv('Don\'t follow it, Tam. Haskel did.', 3.4); yield cap('Haskel asked if you were the harbor.', 3.8); yield cap('They learned that blink from you.', 4); yield () => D() > 404; start('mouth', 0, true);
+  readName(cb[2]); yield 2; yield cap('This time you read the name on the buoy. Wren.', 4.8);
+  rigTo('follow'); yield 1.1; G.auto = null; G.ctrl = true; G.gate = 420; yield recv('Don\'t follow it, Tam. Haskel did.', 3.4); yield cap('Haskel asked if you were the harbor.', 3.8); yield cap('They learned that blink from you.', 4); yield () => D() > 404; start('mouth', 0, true);
 }
 function* mouth() {
   check({ ch: 'mouth', i: 0 }); G.ctrl = false; G.auto = { x: 0, d: 424, v: 4.2, stop: 16 }; rigTo('mouth'); yield () => D() > 418; yield .6; blink([LH]); yield 2.2;
@@ -158,6 +160,7 @@ function* endB() {   // you keep the channel dark, somebody else gets home, and 
   also(function* () { for (const l of FAR) { l.to = 0; yield .6; } }()); yield recv('Goodnight, Wren.', 3.4); rigTo('under'); yield 2.4; ET.me = 1; audio.answer(); $('clock').textContent = '02:14'; yield 2; yield cap('And on the black water, for the first time,', 3.6); yield cap('there is a boat under yours.', 5.2); rigTo('after'); G.auto.v = .5; yield 3.4; endCard('b');
 }
 function quay(v) { HB.lampsQ.forEach(q => { q.lamp.to = v; q.fade = 0; q.lamp.reflect = 1; }); LH.fade = 0; LH.reflect = 1; }
+function adrift(f) { const q = B.x - f.s.x0; box.place(Math.abs(q) < 9 ? f.s.x0 + q * .3 + 3.6 : B.x - 3.6 * Math.sign(q), f.s.z0 - Math.max(D() + 26, f.bd - 4), -.45); }   // just before the buoy, where you come upon it as the calls end
 function farOut() { cb[0].lamp.to = cb[1].lamp.to = 0; [[-36, 165], [42, 145], [-24, 140], [58, 175], [-2, 150]].forEach(([x, d], i) => { const l = FAR[i]; l.x = S3.x0 + x; l.z = S3.z0 - d; l.lie = l.reflect = 0; l.to = 1; }); }   // back down the channel, the way you came
 function fisherAt(x, d, h) { FS.lane = 0; fisher.lamp.reflect = 1; FS.x = S3.x0 + x; FS.z = S3.z0 - d; FS.h = h; FS.v = 0; FS.on = true; fisher.g.visible = true; hullF.reset(); fisher.reset(); }
 // ---------- chapters ----------
@@ -170,7 +173,7 @@ function placeFork(k, x, z) { const f = FK[k]; f.s.place(x, z); f.s.set = true; 
 function placeEnd(x, z) { S3.place(x, z); S3.set = true; cb.forEach((b, i) => b.place(x + S3B[i][0], z - S3B[i][1])); for (const q of HB.lampsQ) { q.lamp.x = x + q.x; q.lamp.y = 5.7; q.lamp.z = z - q.d; } }
 const beaconPos = (k, i) => FK[k].b[i].g.position;
 function start(ch, i = 0, flow = false) {   // flow: carried on from the chapter before, nothing jumps
-  side.length = 0; G.busy = false; G.choice = false; G.want = null; G.gate = null;
+  if (ch !== 'fork' || i !== 1 || flow) box.g.visible = false; side.length = 0; G.busy = false; G.choice = false; G.want = null; G.gate = null;
   // nothing further along the route exists yet: a second run must not show places left over from the first
   const ahead = ch === 'start' ? 0 : ch === 'fork' ? i : 3; FK.forEach((f, j) => { if (j > ahead) f.s.set = false; if (j > ahead || (j === ahead && !(flow && ch === 'fork'))) f.b.forEach(b => { b.lamp.to = b.lamp.on = 0; }); }); if (ahead < 3) S3.set = false;
   if (ch === 'start') { sec = S1; world('start', 0); run(stage1(i)); }
@@ -188,12 +191,14 @@ function enter(c, back = false) {   // go to a buoy: used by wrong turns, by the
 }
 // ---------- camera ----------
 const RIG = { title: [15, 2.6, .62, .3, 9, 0], follow: [8.6, 3.5, 0, 1.35, 13, 0], look: [7.2, 1.75, .92, .7, .8, 0], mouth: [10.5, 4.2, .12, 3.6, 22, 0], home: [15, 6, .16, 4.4, 34, 0], home2: [34, 17, .3, 3, 30, .17], leave: [12, 3.6, 3.2, 1.9, 1, -.1], far: [11, 2.5, .28, 1.5, 26, 0], under: [9.6, 1.15, 1.62, .55, 0, 0], after: [14, 1.7, 1.75, 3.3, 0, .13] };
-const rig = { v: RIG.title.slice(), to: RIG.title.slice(), yaw: 0, yawNow: 0, rate: .55 };
-function rigTo(n, now) { rig.to = RIG[n].slice(); rig.rate = n === 'follow' ? .9 : .5; if (now) { rig.v = rig.to.slice(); rig.yaw = B.h; } }
+const rig = { v: RIG.title.slice(), to: RIG.title.slice(), yaw: 0, yawNow: 0, rate: .55, k: 0, near: 0, p: new THREE.Vector3(), t: new THREE.Vector3(), l: new THREE.Vector3() };   // k: how far the camera has left the boat to look at one thing (p: from where, t: at what, l: lit from where)
+function rigTo(n, now) { rig.to = RIG[n].slice(); rig.rate = n === 'follow' ? .9 : .5; rig.near = 0; if (now) { rig.k = 0; rig.v = rig.to.slice(); rig.yaw = B.h; } }
+function readName(b) { const s = Math.sin(PLATE), c = Math.cos(PLATE), q = b.g.position, side = cam.aspect > 1 ? .85 : 0; rig.near = 1; rig.p.set(q.x + s * 4.1, 1.62, q.z + c * 4.1); rig.t.set(q.x + c * side, 1.32, q.z - s * side); rig.l.set(q.x + s * 2 + c * 1.1, 2.0, q.z + c * 2 - s * 1.1); }
 const tgt = new THREE.Vector3(), pos = new THREE.Vector3();
 function camera(dt) {
   for (let i = 0; i < 6; i++) rig.v[i] = ease(rig.v[i], rig.to[i], rig.rate, dt); rig.yaw += angd(rig.yaw, B.h) * (1 - Math.exp(-1.7 * dt)); const [dist0, h, off, ly, ahead, sh] = rig.v, por = cl(1.25 / cam.aspect, 1, 1.75), dist = dist0 * mix(1, por, .6), a = rig.yaw - off; rig.yawNow = a;
   pos.set(B.x - Math.sin(a) * dist, h + B.y * .35, B.z + Math.cos(a) * dist); const by = opt.reduced ? 0 : 1; tgt.set(B.x + Math.sin(rig.yaw) * ahead, ly + B.y * .2 * by, B.z - Math.cos(rig.yaw) * ahead);
+  rig.k = cl(rig.k + (rig.near ? dt / 2.6 : -dt / 2)); if (rig.k) { const k = ss(0, 1, rig.k); pos.lerp(rig.p, k); tgt.lerp(rig.t, k); pos.y += Math.sin(k * Math.PI) * 2.6; }   // up and over the boat
   cam.position.copy(pos); cam.fov = 52 * mix(1, por, .28) + (opt.reduced ? 0 : 2.4 * ss(3, 7, B.v)); const sx = cam.aspect < 1 ? (G.mode === 'title' ? -.2 : 0) : sh; cam.setViewOffset(W, H, sx * W, 0, W, H); cam.lookAt(tgt); if (!opt.reduced) { cam.rotateZ(-B.w * .035); if (B.shake > .003) { const k = B.shake * B.shake * .022, t = G.t * 21; cam.rotateX(k * Math.sin(t)); cam.rotateZ(k * Math.sin(t * .83 + 1)); } } cam.updateMatrixWorld();
 }
 // ---------- boat ----------
@@ -221,6 +226,7 @@ function moveBoat(dt) {
   stones.length = 0; for (const s of secs) if (s.g.visible) for (const [cx, cd, r] of s.col) { const x = s.x0 + cx, z = s.z0 - cd, l = Math.abs(x - B.x) + Math.abs(z - B.z); if (l > 48 + r) continue; stones.push([x, z, r * .92]); if (l < r * 1.5 + 6) struck(collide(B, dt, x, z, r)); }
   if (f) for (const b of f.b) if (b.g.visible) struck(collide(B, dt, b.g.position.x, b.g.position.z, 2.05));
   for (const b of allB) if (b.g.visible) { const p = b.g.position, h = collide(B, dt, p.x, p.z, 1.12, .5); if (h > .2) { b.m.knock(B.nx, B.nz, h); struck(h, .5); } }
+  if (box.g.visible) { const p = box.g.position, h = collide(B, dt, p.x, p.z, .5, .9); if (h > .1) { box.push(B.nx, B.nz, h); if (h > .5 && G.t - (B.bump || 0) > .9) { B.bump = G.t; audio.bump(cl(h / 6), from(p.x, p.z).az); } } }
   // how the boat sits in the sea
   hull.update(dt, B.x, B.z, B.h, { trim: .30 * B.acc + .014 * B.v * Math.abs(B.v), lean: -.085 * B.w * B.v }); B.y = hull.y; B.shake = Math.max(0, B.shake - dt * 1.5); const air = 1.2 + 6 * E.wind, wx = WIND[0] * air, wz = WIND[1] * air, sh = Math.sin(B.h), ch = Math.cos(B.h);
   boat.g.rotation.order = 'YXZ'; boat.g.position.set(B.x, hull.y - .02, B.z); boat.g.rotation.set(hull.pit, -B.h, hull.rol); boat.sync(dt, G.t, wx - sh * B.v, wz + ch * B.v, opt.reduced ? 1 : 0);
@@ -255,6 +261,7 @@ function step(dt) {
   if (sec !== S3) { LH.x = sec.x0 + 14; LH.z = B.z - 470; } else { LH.x = S3.x0 + S3.light[0]; LH.z = S3.z0 - S3.light[2]; } for (const q of HB.lampsQ) if (q.fade) q.lamp.reflect = ease(q.lamp.reflect, 0, 1.1, dt); if (LH.fade) LH.reflect = ease(LH.reflect, 0, .8, dt); for (const l of FAR) l.reflect = ease(l.reflect, l.lie, 1.4, dt);
   HB.update(dt); for (const l of lamps) l.update(G.t, dt, G.reduced);
   for (const b of allB) if (b.g.visible) { const hit = b.bob(dt, G.t, waves), p = b.g.position; if (Math.abs(p.x - B.x) + Math.abs(p.z - B.z) < 40) waves.press(p.x, p.z, 1.5, (.03 - .10 * b.m.vy) * dt); if (hit && b.lamp.on > .4) { const h = heard(b.lamp), q = cl(.28 + hit * .8); audio.bell(h.gain * .5 * q, { ...h, id: allB.indexOf(b), hard: q }); } }
+  if (box.g.visible) box.bob(dt, G.t, waves);
   audio.sea(E.rough, E.wind, E.clear);
   for (const id in say) { const o = say[id]; if (o.t > 0 && (o.t -= dt) <= 0) o.el.classList.remove('on'); }
   for (const s of ['in', 'out']) dots[s].forEach((el, i) => el.classList.toggle('on', G.t - dt0[s][i] < (i ? 1.1 : 1.9)));
@@ -264,13 +271,13 @@ function draw(dt) {
   const see = own.on > .3 ? E.veil : mix(1, E.veil, own.on), calm = mix(1, .03, ss(.28, .8, E.rough)); glow(G, cam.position, water.uL, l => (FK.some(q => q.b.some(b => b.lamp === l)) ? see * (G.wrong[FK.findIndex(q => q.s === sec)] > 1 ? 1.7 : 1) : 1) * calm);
   const VU = post.VU; VU.T.value = G.t; VU.K.value = mix(1, .16, E.clear); VU.H.value = E.fogD / .011; for (let i = 0; i < VOL; i++) { const l = glow.top[i], v = VU.L.value[i]; if (l) v.set(l.x, l.y, l.z, l.level * l.att * Math.min(1.6, l.power) * (l === own ? 1 + 1.6 * (1 - E.veil) : 1)); else v.set(0, 0, 0, 0); }   // in thick fog your own lamp lights up the air in front of you
   const U = water.U; U.uCam.value.copy(cam.position); water.view(cam, post.h); if (dirty) { dirty = false; water.upload(); } U.uSh.value = .22 + E.rough * .85; U.uD.value = E.fogD; U.uT.value = G.t; U.uRough.value = E.rough; foam.value = .15 + E.rough * 1.05; U.uMir.value = E.mir;
-  pl1.position.set(own.x, own.y + .1, own.z); pl1.intensity = own.level * 13; let bl = null, bs = 0; for (const l of lamps) if (l !== own && l !== LH && l.level > .02) { const s = l.level / (30 + Math.hypot(l.x - B.x, l.z - B.z)); if (s > bs) { bs = s; bl = l; } } fx.U.uL1.value.set(own.x, own.y, own.z, own.level); if (bl) fx.U.uL2.value.set(bl.x, bl.y, bl.z, bl.level); else fx.U.uL2.value.w = 0; if (bl) { pl2.position.set(bl.x, bl.y, bl.z); pl2.intensity = bl.level * (bl === fisher.lamp ? 17 : 60); } else pl2.intensity = 0;
+  pl1.position.set(own.x, own.y + .1, own.z); pl1.intensity = own.level * 13; let bl = null, bs = 0; for (const l of lamps) if (l !== own && l !== LH && l.level > .02) { const s = l.level / (30 + Math.hypot(l.x - B.x, l.z - B.z)); if (s > bs) { bs = s; bl = l; } } fx.U.uL1.value.set(own.x, own.y, own.z, own.level); if (bl) fx.U.uL2.value.set(bl.x, bl.y, bl.z, bl.level); else fx.U.uL2.value.w = 0; if (bl) { pl2.position.set(bl.x, bl.y, bl.z); pl2.intensity = bl.level * (bl === fisher.lamp ? 17 : 60); } else pl2.intensity = 0; if (rig.k) { pl2.position.copy(rig.l); pl2.intensity = 5 * ss(.3, 1, rig.k); } else if (box.g.visible) { const p = box.g.position, x = B.x - p.x, z = B.z - p.z, l = Math.hypot(x, z) || 1; if (l < 30) { pl2.position.set(p.x + x / l * 1.6, 1.9, p.z + z / l * 1.6); pl2.intensity = 7 * own.level * ss(30, 18, l); } }   // what your lantern falls on
   water.shore(renderer, cam.position.x - Math.sin(rig.yawNow) * -30, cam.position.z - Math.cos(rig.yawNow) * 30, secs.map(s => s.g.visible ? s.x0 + ':' + s.z0 : '-').join(), hidden); shade.draw(renderer, boat, own);
   // own boat in the mirror: only once the lamp is out for good
   const me = E.me > .01; if (me) { water.mc.layers.enable(3); for (const n in boat.mt) { boat.mt[n].transparent = true; boat.mt[n].opacity = E.me; } } else water.mc.layers.disable(3); sky.SU.uS.value = starPx * .62; water.mirror(renderer, cam, me ? -.35 : .03); sky.SU.uS.value = starPx; if (me) for (const n in boat.mt) { boat.mt[n].transparent = false; boat.mt[n].opacity = 1; }
   renderer.setRenderTarget(post.main); renderer.render(scene, cam); post.U.e.value = E.exp; post.U.g.value = opt.reduced ? .3 : 1; post.U.s.value = opt.reduced ? 0 : (G.t * 60 | 0) % 97 * 3.1; post.run(cam);
 }
-boat.g.traverse(o => { if (!(o.layers.mask & 4) && !o.userData.lid) o.layers.enable(3); }); const hidden = [boat.g, fisher.g, ...allB.map(b => b.g), ...FK.flatMap(f => f.b.map(b => b.g)), ...sky.all];   // floating things are not shore
+boat.g.traverse(o => { if (!(o.layers.mask & 4) && !o.userData.lid) o.layers.enable(3); }); const hidden = [boat.g, fisher.g, box.g, ...allB.map(b => b.g), ...FK.flatMap(f => f.b.map(b => b.g)), ...sky.all];   // floating things are not shore
 // ---------- loop ----------
 let last = 0, acc = 0, nf = 0, slow = 0, tier = 0; const TIERS = [[1, 4, true], [.84, 4, true], [.84, 6, false], [.70, 6, false], [.57, 8, false], [.45, 8, false]];   // share of the pixels, how coarse the mist may be, moving shadows
 function frame(now) {
@@ -294,4 +301,4 @@ let crFrom = null; const credits = f => { crFrom = f; show('credits', true); $('
 function endCard(e) { hush(); $('e-k').textContent = e === 'a' ? 'Ending: two blinks' : 'Ending: lamp out'; $('e-t').textContent = e === 'a' ? 'You came home.' : 'They came home.'; show('hud', false); $('end').className = 'scr ' + e; show('end', true); }   // no autofocus: a last tap on Space must not press a button
 $('e-again').onclick = () => enter({ ch: 'mouth', i: 0 }); $('e-new').onclick = () => enter({ ch: 'start', i: 0 });
 initInput(canvas, $('stick'), $('knob'), $('sbtn')); resize(); $('w-go').disabled = false; $('w-go').textContent = 'Continue'; requestAnimationFrame(t => { last = t; frame(t); });
-if (DBG) window.NR = { scene, audio, waves, water, post, hull, boat, fisher, fx, shade, allB, get tier() { return tier; }, fs: () => FS, G, B, E, ET, FK, S1, S3, HB, own, LH, lamps, input, rig, cam, sea, renderer, D, enter, step, draw, say, get sec() { return sec; }, get scale() { return scale; } };
+if (DBG) window.NR = { scene, box, sb, cb, audio, waves, water, post, hull, boat, fisher, fx, shade, allB, get tier() { return tier; }, fs: () => FS, G, B, E, ET, FK, S1, S3, HB, own, LH, lamps, input, rig, cam, sea, renderer, D, enter, step, draw, say, get sec() { return sec; }, get scale() { return scale; } };

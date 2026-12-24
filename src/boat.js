@@ -5,7 +5,7 @@ import { Lamp } from './lamps.js';
 import { L, surface, M } from './surfaces.js';
 import { Kit, v3, at, aim, sm, fb, n3, box, beam, tube, rod, curve, lathe, torus, lump, grid, ball } from './kit.js';
 import { Swing, Flag } from './phys.js';
-import { P, tint, light, hurricane, chain, coil, crate, heap, bucket, tyre, ring, cleat, pane } from './props.js';
+import { P, tint, light, hurricane, chain, coil, crate, lash, heap, bucket, tyre, ring, cleat, pane } from './props.js';
 // ---------- lines of the hull: u runs stern to bow, a from the keel (0) to the sheer (1), negative a = port ----------
 export function lines(Ln, B, H) {
   const beamAt = u => B / 2 * (.86 + .14 * sm(0, .4, u)) * (1 - Math.pow(Math.max(0, (u - .4) / .6), 2.5)), sheer = u => H * (.74 + .05 * Math.pow(1 - u, 3) + .5 * Math.pow(u, 2.3)), keel = u => -.42 + .32 * Math.pow(u, 6);
@@ -93,7 +93,7 @@ export function makeBoat(scene, mine) {
   // ---- foredeck: samson post, anchor and chain, hatch
   K.add(box(.09, .34, .09, { c: .012 }), P.oak, at(0, 1.07, -2.02)); K.add(rod([-.11, 1.15, -2.02], [.11, 1.15, -2.02], .014, 8), P.iron); for (let i = 0; i < 3; i++) K.add(torus(.068, .013, 16, 6), P.rope, at(0, .985 + i * .025, -2.02, Math.PI / 2, .1 * i)); K.in(at(-.16, 1.03, -2.24, -.06, .25), anchor); K.add(box(.42, .045, .36), P.oak, at(0, .93, -1.66)); K.add(box(.36, .02, .30), pt(C.roof, { l: L.plain }), at(0, .957, -1.66)); chain(K, [-.02, 1.05, -2.26], [.02, bow[1] + .02, bow[2] + .20], .018);
   // ---- cockpit clutter
-  const S = .172; K.in(at(-.40, S, 1.16, 0, .2), k => { crate(k, .56, .33, .42); k.in(at(0, .17, 0), q => heap(q, .23, .15, .16, tint(P.net, mine ? 0x4b6f66 : 0x7a5a3a), 3)); }); K.in(at(.36, S, 1.16, 0, 2.5), k => coil(k, .19, .021, 5)); K.in(at(.50, S, .28, 0, .3), k => bucket(k)); K.in(at(-.50, S + .01, 2.36), k => heap(k, .30, .27, .26, tint(P.net, mine ? 0x3f5e6a : 0x506a3e), 6));
+  const S = .172; K.in(at(-.40, S, 1.16, 0, .2), k => { crate(k, .56, .33, .42); if (mine) lash(k, .56, .33, .42); k.in(at(0, .17, 0), q => heap(q, .23, .15, .16, tint(P.net, mine ? 0x4b6f66 : 0x7a5a3a), 3)); }); K.in(at(.36, S, 1.16, 0, 2.5), k => coil(k, .19, .021, 5)); K.in(at(.50, S, .28, 0, .3), k => bucket(k)); K.in(at(-.50, S + .01, 2.36), k => heap(k, .30, .27, .26, tint(P.net, mine ? 0x3f5e6a : 0x506a3e), 6));
   if (!mine) for (const [x, z, y] of [[.42, 2.36, 0], [.30, .68, 0], [-.35, .45, 0]]) K.in(at(x, S + y, z, 0, z * 3), k => { crate(k, .5, .3, .4, tint(P.grey, 0x86643f)); });
   for (const s of [0, 1]) K.in(at(.79 - s * .06, .555 + s * .03, 2.28, .012, .012 + s * .03), k => { k.add(tube([v3(0, 0, .15), v3(0, 0, -1.55)], t => .017 + .004 * t, 7), tint(P.oak, 0xa88a62)); k.add(lump(4, (x, y, z) => [x * (.058 - .012 * z), y * .011, z * .28]), tint(P.white, C.hull), at(0, 0, -1.78)); });
   for (const [s, z] of [[-1, 1.5], [-1, .2], [1, 1.25]]) { const u = F.uAt(z, .4), h = F.half(u, .36) + .085; K.in(at(s * h, .33, z, 0, Math.PI / 2, 0), k => tyre(k)); const p = F.at(u, 1); wire([s * h, .47, z], [s * (p[0] + .02), p[1] + .03, z], .009); }

@@ -5,7 +5,7 @@ import { grit } from './water.js';
 import { Lamp } from './lamps.js';
 import { G as SU0, M, L, foam } from './surfaces.js';
 import { Kit, v3, at, aim, sm, fb, box, beam, tube, rod, curve, lathe, torus, ball } from './kit.js';
-import { P, light, tyre, toGeo } from './props.js';
+import { P, tint, light, tyre, crate, lash, heap, toGeo } from './props.js';
 import { rockMesh, NV } from './rocks.js';
 import { Bob } from './phys.js';
 export { foam }; export { makeBoat } from './boat.js'; export { makeHarbor } from './harbor.js';
@@ -88,5 +88,32 @@ let nb = 0; export function makeBuoy(scene) {
   UG ??= buoyGeo(); const g = new THREE.Group(), bell = new THREE.Mesh(UG[1], M.solid), clap = new THREE.Mesh(UG[3], M.solid); g.add(new THREE.Mesh(UG[0], M.solid), bell, clap); bell.position.y = 1.82; clap.position.y = 1.76; const b = light(g, 0, BY, 0, 1.15, UG[2]), p = g.position; g.visible = false; g.rotation.order = 'YXZ'; scene.add(g);
   return { g, bell, clap, m: new Bob(++nb), x: 0, z: 0, lamp: new Lamp({ bulb: b, power: .8 }), place(x, z) { this.x = x; this.z = z; p.set(x, 0, z); g.visible = true; },
     bob(dt, t, waves) { if (!g.visible) return 0; const m = this.m; m.update(dt, this.x, this.z, t, waves); p.set(this.x + m.ox, m.y, this.z + m.oz); g.rotation.set(m.ax, 0, m.az); clap.rotation.set(m.cx, 0, m.cz); g.updateMatrixWorld(); const e = g.matrixWorld.elements; this.lamp.x = p.x + e[4] * BY; this.lamp.y = p.y + e[5] * BY; this.lamp.z = p.z + e[6] * BY; return m.ring; } };
+}
+// ---------- a fish crate adrift: the same rope, net and knot as the one on your own deck ----------
+export function makeCrate(scene) {
+  const K = new Kit(33), w = .84, h = .46, d = .62, g = new THREE.Group(), tub = new THREE.Group(); crate(K, w, h, d, tint(P.grey, 0x86725a, { wet: 1 })); const red = lash(K, w, h, d, .020); K.in(at(0, h * .55, 0), k => heap(k, w * .42, .22, d * .40, tint(P.net, 0x4b6f66), 6)); tub.add(new THREE.Mesh(K.build({ ao: { cell: .05, dist: .4, k: .85 } }), M.solid)); tub.position.y = -.13; tub.rotation.set(-.17, 0, -.13);
+  const T = new Kit(34); T.add(tube(curve([[.44, .06, .1], [.75, .02, .34], [1.05, .02, .12], [1.45, .02, .30], [1.75, .02, .02], [2.1, .02, .16]], 26), .015, 6), red); for (const [x, z] of [[1.05, .12], [1.75, .02], [2.1, .16]]) T.add(lathe([[.014, -.07], [.06, -.06], [.075, 0], [.06, .06], [.014, .07]], 12), P.cork, at(x, .035, z, 0, .6, Math.PI / 2)); g.add(tub, new THREE.Mesh(T.build(), M.solid)); g.visible = false; g.rotation.order = 'YXZ'; scene.add(g);
+  return { g, m: new Bob(7.3), x: 0, z: 0, u: 0, v: 0, place(x, z, ry) { this.x = x; this.z = z; this.u = this.v = 0; this.ry = ry; g.visible = true; },
+    push(nx, nz, s) { this.u -= nx * s * .55; this.v -= nz * s * .55; },   // the hull shoulders it aside
+    bob(dt, t, waves) { const m = this.m, k = Math.exp(-.9 * dt); this.x += (this.u + .05) * dt; this.z += (this.v + .14) * dt; this.u *= k; this.v *= k; m.update(dt, this.x, this.z, t, waves); g.position.set(this.x + m.ox, m.y, this.z + m.oz); g.rotation.set(m.ax * 1.3, this.ry + .10 * Math.sin(t * .31), m.az * 1.3); } };
+}
+// ---------- the name on the buoy: an iron plate bolted to the tower, letters cut in and painted once ----------
+let PG = null;
+function plateParts() {
+  const W = 1024, H = 440, cv = [0, 1].map(() => Object.assign(document.createElement('canvas'), { width: W, height: H })), tx = cv.map(c => { const t = new THREE.CanvasTexture(c); t.anisotropy = 8; return t; }); tx[0].colorSpace = THREE.SRGBColorSpace;
+  const draw = () => {
+    const [a, b] = cv.map(c => c.getContext('2d')), r = rng(213), words = (q, dx, dy) => { q.textAlign = 'center'; q.textBaseline = 'alphabetic'; q.font = '236px "Libre Caslon Text",Georgia,serif'; [...'WREN'].forEach((l, i) => q.fillText(l, [196, 420, 622, 826][i] + dx, 250 + dy)); q.font = '92px "Libre Caslon Text",Georgia,serif'; [...'02:13'].forEach((l, i) => q.fillText(l, [392, 458, 512, 566, 632][i] + dx, 378 + dy)); };
+    a.fillStyle = '#37312d'; a.fillRect(0, 0, W, H); for (let i = 0; i < 900; i++) { const x = r() * W, y = r() * H, s = 4 + r() * r() * 60; a.fillStyle = r() < .5 ? `rgba(92,48,28,${.05 + r() * .12})` : `rgba(14,16,17,${.05 + r() * .16})`; a.beginPath(); a.ellipse(x, y, s, s * (.5 + r()), 0, 0, TAU); a.fill(); }
+    a.fillStyle = '#0b0a0a'; words(a, -2, -4); a.fillStyle = '#7c7265'; words(a, 2, 4); a.fillStyle = '#cfc8b8'; words(a, 0, 0);
+    for (let i = 0; i < 1500; i++) { const x = r() * W, y = r() * H, s = .8 + r() * r() * 7; a.fillStyle = r() < .6 ? 'rgba(66,42,30,.55)' : 'rgba(24,22,21,.5)'; a.beginPath(); a.arc(x, y, s, 0, TAU); a.fill(); } for (let i = 0; i < 26; i++) { const x = r() * W, y = r() * H * .7, l = 40 + r() * 190, q = a.createLinearGradient(0, y, 0, y + l); q.addColorStop(0, `rgba(104,52,26,${.18 + r() * .25})`); q.addColorStop(1, 'rgba(104,52,26,0)'); a.fillStyle = q; a.fillRect(x, y, 3 + r() * 12, l); }   // paint has flaked, rust has run
+    b.fillStyle = '#fff'; b.fillRect(0, 0, W, H); b.filter = 'blur(2px)'; b.fillStyle = '#000'; words(b, 0, 0); b.filter = 'none'; for (const t of tx) t.needsUpdate = true;
+  };
+  draw(); document.fonts?.load('236px "Libre Caslon Text"').then(draw, () => {});
+  const K = new Kit(35), w = .98, h = .43, dk = { ...P.iron, c: 0x3a322d }; K.add(box(w, h, .03, { c: .006 }), dk); for (const s of [-1, 1]) { K.add(box(w + .02, .024, .046, { c: .006 }), dk, at(0, s * (h / 2 - .004), .004)); K.add(box(.024, h, .046, { c: .006 }), dk, at(s * (w / 2 - .002), 0, .004)); for (const y of [-.30, .30]) K.add(rod([s * .30, y * .6, -.10], [s * .30, y * .6, 0], .016, 7), dk); for (const y of [-1, 1]) K.add(ball(.017, 9, 6, .7), dk, at(s * (w / 2 - .045), y * (h / 2 - .045), .018, Math.PI / 2)); }
+  return [K.build(), new THREE.PlaneGeometry(w - .03, h - .03), new THREE.MeshStandardMaterial({ map: tx[0], bumpMap: tx[1], bumpScale: 2.2, roughness: .72, metalness: .12 })];
+}
+export const PLATE = .386;   // the tower stands turned by this much, and the plate lies flat against one of its faces
+export function nameplate(b, back) {   // back: on the far side, where only somebody who stops and goes around will see it
+  PG ??= plateParts(); const p = new THREE.Group(), t = new THREE.Group(), f = new THREE.Mesh(PG[1], PG[2]); t.position.set(0, 1.09, .485); t.rotation.x = -.217; f.position.z = .0165; t.add(new THREE.Mesh(PG[0], M.solid), f); p.rotation.y = PLATE + (back ? Math.PI : 0); p.add(t); b.g.add(p);
 }
 export { cl };

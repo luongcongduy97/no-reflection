@@ -71,6 +71,7 @@ export const audio = {
   lap(v, az, d) { play('lap', { gain: v / (1 + d / 9), rate: rnd(.86, 1.12), az, el: -.4, d }); },   // against a rock or a buoy
   near(dt, dist, az, rough) { T.near -= dt; if (T.near > 0 || dist > 26) return; T.near = rnd(1.1, 3.4); audio.lap(.2 + .22 * rough, az, dist); },
   quay(dt, k, az) { T.quay -= dt * k; if (k < .03 || T.quay > 0) return; T.quay = rnd(.7, 2.6); const a = az + rnd(-.9, .9), d = mix(170, 60, k); play(['knock', 'rope', 'knock', 'lap'][Math.random() * 4 | 0], { gain: rnd(.05, .13) * k, rate: rnd(.8, 1.1), az: a, d }); },   // moored boats nudge the wall
+  bump(v, az) { play('knock', { gain: .10 + .16 * v, rate: rnd(.8, .95), az, el: -.4, d: 3, deck: .3 }); },   // a crate knocks along the planks
   shutter(az) { play('knock', { gain: .055, rate: rnd(1.1, 1.4), az, d: 130, fog: .8 }); },
   // ---------- your boat. q: what it is doing this moment ----------
   boat(dt, q) {
