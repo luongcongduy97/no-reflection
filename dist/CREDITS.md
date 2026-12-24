@@ -8,18 +8,7 @@ Made for the jam **The Light Blinks Twice** (hosted by SETSAN), 21 to 24 Decembe
 
 ## Generative AI
 
-This project was made with **Claude (Anthropic)**, a generative AI, working from the author's written design.
-
-| Part | Who made it |
-|---|---|
-| Idea, story, twist, stage plan, two endings, safety rules | Author |
-| Game code, shaders, physics, controls, camera | Claude |
-| 3D models and surfaces (boats, lanterns, beacons, buoys, rocks, lighthouse, harbor town, people), written as code | Claude |
-| Sound and music, synthesised live by code | Claude |
-| In-game text and store page text | Claude, from the author's outline |
-| Automated test runs | Claude |
-
-No AI image generator, AI music generator or AI voice was used. The game contains no image or audio files.
+The code of this game was written with **Claude (Anthropic)**, a generative AI, working from the author's design. The 3D models and the sound are built live by that code, and the game contains no image or audio files.
 
 ## Reused general-purpose technology
 

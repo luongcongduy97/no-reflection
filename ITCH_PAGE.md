@@ -13,7 +13,7 @@
 | Price | Free, no payments |
 | Genre | Adventure |
 | Tags | atmospheric, short, mystery, sea, 3d, singleplayer, multiple-endings, narrative, asmr |
-| AI disclosure | Yes: code, graphics, sound, text and dialog |
+| AI disclosure | Yes: code |
 | Cover image | `itch/cover.png` (630 x 500) |
 | Screenshots | `itch/screen-1.png` to `itch/screen-5.png` |
 
@@ -25,7 +25,7 @@ The harbor keeper taught you one rule: two blinks means come home. Tonight, more
 
 Look closely before you follow.
 
-A quiet mystery about a signal, and about who it is meant for. One sitting, about 5 to 8 minutes, two endings.
+A quiet mystery about a signal, and about who it is meant for. One sitting, about 6 to 10 minutes, two endings.
 
 ### How to play
 
@@ -49,7 +49,7 @@ The pause menu can return you to the last buoy or restart the game.
 ### Content warnings
 
 - **Pulsing lights.** Lights fade in and out about once a second in a dark scene. They never strobe. **Reduced effects** keeps every light steady and shows a soft ring instead. You can switch it on before the first light appears, or at any time in the pause menu.
-- Themes of loss, being lost at sea, and being turned away. No violence, no jump scares, no sudden loud sounds.
+- Themes of loss, family, drowning, being lost at sea, and being turned away. No violence, no jump scares, no sudden loud sounds.
 
 ### Accessibility
 
@@ -60,12 +60,12 @@ The pause menu can return you to the last buoy or restart the game.
 
 ### Generative AI disclosure
 
-This game was made with generative AI. The author wrote the concept, story outline, rules and endings. **Claude (Anthropic)** wrote the code, shaders, 3D models (built in code), synthesised sound and music, in-game text and this page, and ran automated tests. No AI image, music or voice generator was used, and the game contains no image or audio files.
+The code of this game was written with generative AI: **Claude (Anthropic)**, working from the author's design. The 3D models and the sound are built live by that code, and the game contains no image or audio files.
 
 ### Credits
 
 - Concept, story, rules and direction: luongcongduy97
-- Code, models, sound and text: Claude (Anthropic), from the author's design
+- Code: Claude (Anthropic), from the author's design
 - three.js 0.188.0, MIT License
 - Libre Caslon Text and Cutive Mono, SIL Open Font License 1.1
 - The sound engine setup and the way the 3D models are assembled in code follow ideas from the author's earlier project "Aquarium Simulator". No content from it is used.

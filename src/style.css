@@ -14,6 +14,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}button
 #says p{opacity:0;transition:opacity .55s}#says p.on{opacity:1}
 #cap{font-size:clamp(18px,2.3vw,23px);font-style:italic;line-height:1.45;color:#d3dfe0;min-height:1.45em;text-wrap:balance}
 #recv{position:absolute;left:0;right:0;bottom:100%;font:clamp(15px,1.9vw,18px)/1.5 var(--mono);color:var(--amber);min-height:1.5em;text-wrap:balance}
+#recv.old{color:#d6cfc2;letter-spacing:.04em}
 #hint{margin-top:10px;font-size:16px;color:var(--fog);min-height:1.6em;text-wrap:balance}#hint kbd{font:15px/1 var(--mono);color:var(--amber);border-bottom:1px solid var(--amber);padding:0 3px 1px;margin:0 1px}
 .scr{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;overflow:auto;z-index:5}
 #warn{background:var(--ink)}#pause{background:rgba(5,13,18,.9)}#credits{z-index:7;background:rgba(5,13,18,.97)}

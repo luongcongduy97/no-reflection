@@ -36,8 +36,9 @@ const G = { t: 0, mode: 'warn', reduced: opt.reduced, ctrl: false, cap: 1, lampF
 const E = { fogD: .011, stars: 0, rough: .3, wind: .5, mir: 1, haze: 1, lf: 1 / 260, veil: 1, exp: 1, clear: 0, me: 0 }, ET = { ...E }, ER = { fogD: .35, stars: .3, rough: .55, wind: .4, mir: .45, haze: .5, lf: .4, veil: 1, exp: 1.6, clear: .3, me: .35 };
 const FOG0 = C.fog.clone(), ZEN0 = C.zen.clone(), FOG1 = new THREE.Color(0x1a323d), ZEN1 = new THREE.Color(0x060f17);
 const boat = makeBoat(scene, true), shade = makeShade(boat.geo), hull = new Hull(), B = { x: 0, z: 0, h: 0, v: 0, s: 0, w: 0, y: 0, helm: 0, thr: 0, acc: 0, shake: 0 }, own = boat.lamp; own.to = 1; own.rate = 4;
-const fisher = makeBoat(scene, false), hullF = new Hull(), FS = { x: 0, z: 0, h: 0, v: 0, on: false };
+const fisher = makeBoat(scene, false), hullF = new Hull(), FS = { x: 0, z: 0, h: 0, v: 0, lane: 0, on: false };
 const LH = new Lamp({ x: 0, y: 25, z: -470, power: 5, size: 1.7, ember: .1, rate: 1 });
+const FAR = Array.from({ length: 5 }, () => Object.assign(new Lamp({ y: 4.75, power: 1.6, reflect: 0, ember: .55, rate: 1.6 }), { lie: 0 }));   // the ones who followed your light, one for each false light at the forks. lie: 1 once the water takes it
 // ---------- places ----------
 const S1 = new Section(scene, 5), S1B = [[6, 24], [-28, 118], [26, 214]];
 S1.row(1, 70, 62, 74); S1.row(-72, 166, -13, 168); S1.row(27, 262, 68, 258); for (const s of [-1, 1]) S1.row(s * 72, -30, s * 74, 262, 15, 6.5, 1.3);
@@ -53,7 +54,7 @@ const D = () => sec.z0 - B.z, near = (b, r) => Math.hypot(b.g.position.x - B.x, 
 // ---------- words ----------
 const say = {}; for (const id of ['cap', 'recv', 'hint']) say[id] = { el: $(id), t: 0 };
 function put(id, s, dur) { const o = say[id]; o.t = dur; if (o.s !== s) { o.s = s; o.el.innerHTML = s; } o.el.classList.toggle('on', !!s); }
-const cap = (s, d = 4.2) => { put('cap', s, d); return d + .5; }, recv = (s, d = 3.2) => { put('recv', s, d); audio.radio(d); return d + .35; }, hint = (s, d = 9) => { put('hint', s, d); return 0; };
+const cap = (s, d = 4.2) => { put('cap', s, d); return d + .5; }, recv = (s, d = 3.2) => { put('recv', s, d); say.recv.el.classList.toggle('old', s[0] === '…'); audio.radio(d); return d + .35; }, hint = (s, d = 9) => { put('hint', s, d); return 0; };
 const hush = () => { for (const id in say) if (say[id].t > 0 || say[id].s) { say[id].t = 0; say[id].el.classList.remove('on'); } };
 const SPC = n => input.touch ? (n === 2 ? '<kbd>Tap the lamp</kbd> twice' : '<kbd>Hold the lamp</kbd>') : (n === 2 ? 'Tap <kbd>Space</kbd> twice' : 'Hold <kbd>Space</kbd>');
 const dots = { in: $('r-in').querySelectorAll('i'), out: $('r-out').querySelectorAll('i') }, dt0 = { in: [-9, -9], out: [-9, -9] };
@@ -147,16 +148,18 @@ function* endA() {   // everyone welcomes you in, and the harbor becomes what yo
   also(function* () { for (const q of HB.lampsQ) { q.lamp.to = 1; yield .5; } }()); also(function* () { const o = HB.wins.slice().sort((a, b) => a.z - b.z); for (const w of o) { w.to = 1.15; yield .28; } }());
   HB.ppl.visible = true; G.auto = { x: 0, d: 524, v: 5.4, stop: 40 }; rigTo('home'); yield cap('A window lights. Then another.', 4); yield () => D() > 446; audio.bell(.20, { az: .35, d: 40, big: true });
   yield cap('Someone rings a bell for you.', 3.8); ET.mir = 0; also(function* () { for (const q of HB.lampsQ) { q.fade = 1; yield .75; } }()); LH.fade = 1; audio.bell(.16, { az: .3, d: 45, big: true });
-  yield cap('They are so glad. They wave, and call your name.', 4.4); yield cap('Tam\'s lamp comes back. Nothing lies under it.', 4.2); yield 1.2; rigTo('home2'); yield cap('Your mother does not wave. She looks at the water.', 4.6); yield cap('No one else looks down.', 5); yield 3; endCard('a');
+  fisherAt(-8, D() - 22, 0); FS.lane = -8; FS.v = 8.5; fisher.lamp.on = fisher.lamp.reflect = 0; yield cap('They are so glad. They wave, and call your name.', 4.4); fisher.lamp.to = 1; yield cap('Tam\'s lamp comes back. Nothing lies under it.', 4.2); yield 1.2; rigTo('home2'); yield cap('Your mother does not wave. She looks at the water.', 4.6); yield cap('No one else looks down.', 5); yield 3; endCard('a');
 }
 function* endB() {   // you keep the channel dark, somebody else gets home, and the water finally shows you
   G.ending = 'b'; G.quiet = true; own.to = 0; own.rate = 3; audio.pad('away', .12, 4); yield 1; audio.bell(.06, { az: -.4, d: 120 }); yield cap('Your lamp goes out.', 3.4);
   fisherAt(-8, 300, 0); FS.v = 6.2; FS.on = true; fisher.lamp.on = 0; fisher.lamp.to = 1; G.auto = { x: 20, d: 250, v: 3.6, stop: 0 }; rigTo('leave'); yield cap('The dark is not as dark as you thought.', 4.2);
   yield until(() => D() - (sec.z0 - FS.z) < 38, 14); yield cap('A boat comes by, going home.', 4); yield cap('That night, your light brought Tam home.', 4); yield cap('Tonight, your dark does.', 4); yield until(() => sec.z0 - FS.z > 392, 14); blink([LH]); yield 2; const w = cap('Behind you, the light blinks twice.', 4);
-  also(function* () { for (const w of HB.wins) { w.to = .9; yield .2; } }()); quay(1); yield w; yield cap('Far out, other lights lie down on the water.', 4); rigTo('under'); G.auto.v = 1.4; yield recv('Goodnight, Wren.', 3.2); ET.me = 1; audio.answer(); $('clock').textContent = '02:14'; yield 2; yield cap('And on the black water, for the first time,', 3.6); yield cap('there is a boat under yours.', 5.2); rigTo('after'); G.auto.v = .5; yield 3.4; endCard('b');
+  also(function* () { for (const w of HB.wins) { w.to = .9; yield .2; } }()); quay(1); yield w; rigTo('far'); G.auto.v = 1.4; farOut(); yield 3.4; also(function* () { for (const l of FAR) { l.lie = 1; yield .45; } yield .5; blink(FAR, { strip: false, loud: .7 }); }()); yield cap('Far out, other lights lie down on the water.', 5);
+  also(function* () { for (const l of FAR) { l.to = 0; yield .6; } }()); yield recv('Goodnight, Wren.', 3.4); rigTo('under'); yield 2.4; ET.me = 1; audio.answer(); $('clock').textContent = '02:14'; yield 2; yield cap('And on the black water, for the first time,', 3.6); yield cap('there is a boat under yours.', 5.2); rigTo('after'); G.auto.v = .5; yield 3.4; endCard('b');
 }
 function quay(v) { HB.lampsQ.forEach(q => { q.lamp.to = v; q.fade = 0; q.lamp.reflect = 1; }); LH.fade = 0; LH.reflect = 1; }
-function fisherAt(x, d, h) { FS.x = S3.x0 + x; FS.z = S3.z0 - d; FS.h = h; FS.v = 0; FS.on = true; fisher.g.visible = true; hullF.reset(); fisher.reset(); }
+function farOut() { cb[0].lamp.to = cb[1].lamp.to = 0; [[-36, 165], [42, 145], [-24, 140], [58, 175], [-2, 150]].forEach(([x, d], i) => { const l = FAR[i]; l.x = S3.x0 + x; l.z = S3.z0 - d; l.lie = l.reflect = 0; l.to = 1; }); }   // back down the channel, the way you came
+function fisherAt(x, d, h) { FS.lane = 0; fisher.lamp.reflect = 1; FS.x = S3.x0 + x; FS.z = S3.z0 - d; FS.h = h; FS.v = 0; FS.on = true; fisher.g.visible = true; hullF.reset(); fisher.reset(); }
 // ---------- chapters ----------
 function world(ch, i) {   // which places exist right now
   const on = ch === 'start' || ch === 'title' ? [0, 1] : ch === 'fork' ? [i, i + 1, i + 2] : [3, 4]; secs.forEach((s, j) => { s.g.visible = on.includes(j) && !!(j < 2 || s.set); });
@@ -177,14 +180,14 @@ function start(ch, i = 0, flow = false) {   // flow: carried on from the chapter
 }
 function enter(c, back = false) {   // go to a buoy: used by wrong turns, by the pause menu and after an ending
   $('fade').classList.add('on'); hush(); audio.veil(0); Q = []; G.quiet = false; G.auto = null; G.cap = 1; G.ending = null; G.ck = c; own.to = own.on = 1; own.rate = 4; own.p = []; $('clock').textContent = '02:13'; $('end').hidden = true; $('hud').hidden = false; HB.ppl.visible = false; input.clear(); lamps.forEach(l => { l.p = []; });
-  Object.assign(ET, { mir: 1, me: 0 }); FS.v = 0;
+  Object.assign(ET, { mir: 1, me: 0 }); FS.v = 0; for (const l of FAR) l.to = l.on = l.lie = l.reflect = 0;
   let x, d; if (c.ch === 'start') { S1.place(0, 0); S1.set = true; sb.forEach((b, i) => { b.place(S1B[i][0], -S1B[i][1]); b.lamp.to = b.lamp.on = i <= c.i ? 1 : 0; }); placeFork(0, 0, -270); FK[0].buoy.lamp.to = FK[0].buoy.lamp.on = 0; world('start', 0); [x, d] = c.i ? [S1B[c.i][0] + 3, S1B[c.i][1] - 14] : [0, 0]; if (!c.i) { G.wrong = [0, 0, 0]; } Object.assign(ET, { fogD: .011, stars: 0, rough: .3, wind: .5, haze: 1, lf: 1 / 230, veil: 1, clear: 0 }); audio.pad('night', .04, 4); }
   if (c.ch === 'fork') { x = 5; d = FK[c.i].bd - 15; if (!FK[c.i].s.set) placeFork(c.i, 0, 0); } if (c.ch === 'act3') { x = 0; d = S3B[0][1] - 20; } if (c.ch === 'mouth') { x = 0; d = 398; } if (c.ch === 'act3' || c.ch === 'mouth') if (!S3.set) placeEnd(0, 0);
-  start(c.ch, c.i, false); if (c.ch === 'mouth') Object.assign(ET, { fogD: .0028, stars: 1, rough: 0, wind: .1, haze: .55, lf: 1 / 620, veil: 1, clear: 1 }); if (c.ch === 'mouth' || c.ch === 'act3') { LH.to = 1; quay(c.ch === 'act3' ? 1 : 0); if (c.ch === 'mouth') { audio.pad('still', .1, 3); HB.lampsQ.slice(0, 2).forEach(q => { q.lamp.to = 1; }); } }
+  start(c.ch, c.i, false); if (c.ch === 'mouth') Object.assign(ET, { fogD: .0028, stars: 1, rough: 0, wind: .1, haze: .55, lf: 1 / 620, veil: 1, clear: 1 }); if (c.ch === 'mouth' || c.ch === 'act3') { LH.to = 1; quay(c.ch === 'act3' ? 1 : 0); if (c.ch === 'mouth') { fisherAt(-19, 168, .5); fisher.lamp.to = fisher.lamp.on = 0; audio.pad('still', .1, 3); HB.lampsQ.slice(0, 2).forEach(q => { q.lamp.to = 1; }); } }
   B.x = sec.x0 + x; B.z = sec.z0 - d; B.h = B.v = B.s = B.w = B.helm = B.shake = 0; hull.reset(); hullF.reset(); boat.reset(); fisher.reset(); waves.clear(); fx.clear(); Object.assign(E, ET); if (c.ch === 'act3') Object.assign(E, { fogD: .0028, stars: 1, rough: 0, clear: 1, haze: .55, lf: 1 / 620 }); rigTo('follow', true); G.ctrl = true; setTimeout(() => $('fade').classList.remove('on'), back ? 120 : 350);
 }
 // ---------- camera ----------
-const RIG = { title: [15, 2.6, .62, .3, 9, 0], follow: [8.6, 3.5, 0, 1.35, 13, 0], look: [7.2, 1.75, .92, .7, .8, 0], mouth: [10.5, 4.2, .12, 3.6, 22, 0], home: [15, 6, .16, 4.4, 34, 0], home2: [34, 17, .3, 3, 30, .17], leave: [12, 3.6, 3.2, 1.9, 1, -.1], under: [9.6, 1.15, 1.62, .55, 0, 0], after: [14, 1.7, 1.75, 3.3, 0, .13] };
+const RIG = { title: [15, 2.6, .62, .3, 9, 0], follow: [8.6, 3.5, 0, 1.35, 13, 0], look: [7.2, 1.75, .92, .7, .8, 0], mouth: [10.5, 4.2, .12, 3.6, 22, 0], home: [15, 6, .16, 4.4, 34, 0], home2: [34, 17, .3, 3, 30, .17], leave: [12, 3.6, 3.2, 1.9, 1, -.1], far: [11, 2.5, .28, 1.5, 26, 0], under: [9.6, 1.15, 1.62, .55, 0, 0], after: [14, 1.7, 1.75, 3.3, 0, .13] };
 const rig = { v: RIG.title.slice(), to: RIG.title.slice(), yaw: 0, yawNow: 0, rate: .55 };
 function rigTo(n, now) { rig.to = RIG[n].slice(); rig.rate = n === 'follow' ? .9 : .5; if (now) { rig.v = rig.to.slice(); rig.yaw = B.h; } }
 const tgt = new THREE.Vector3(), pos = new THREE.Vector3();
@@ -223,7 +226,7 @@ function moveBoat(dt) {
   boat.g.rotation.order = 'YXZ'; boat.g.position.set(B.x, hull.y - .02, B.z); boat.g.rotation.set(hull.pit, -B.h, hull.rol); boat.sync(dt, G.t, wx - sh * B.v, wz + ch * B.v, opt.reduced ? 1 : 0);
   const push = cl(B.thr / 3.3); wake(B.x, B.z, B.h, B.v, push, dt); fx.bow(dt, B.x, hull.y, B.z, B.h, B.v, B.w, push);
   if (hull.slam > 1.7 && G.t - (B.slap || 0) > .8 && B.v > 1) { B.slap = G.t; const q = cl((hull.slam - 1.5) / 2); for (const k of [-1, 1]) local(B.x, B.z, B.h, k * .6, -2.1, (x, z) => fx.splash(x, hull.y + .15, z, k * ch + sh * .5, k * sh - ch * .5, .12 + q * .45, .7)); waves.froth(hull.slamX, hull.slamZ, 1.6, .35 + q * .5); audio.slap(.25 + q * .6); B.shake = Math.max(B.shake, .16 + q * .25); }
-  if (fisher.g.visible) { if (FS.v) { const tx = S3.x0 - FS.x, g0 = sec.z0 - FS.z; FS.h = ease(FS.h, g0 > 330 ? Math.atan2(tx * 1.2, 60) : 0, 1, dt); FS.x += Math.sin(FS.h) * FS.v * dt; FS.z -= Math.cos(FS.h) * FS.v * dt; if (g0 > 500) FS.v = ease(FS.v, .01, .6, dt); wake(FS.x, FS.z, FS.h, FS.v, FS.v / 9, dt); if (Math.hypot(FS.x - B.x, FS.z - B.z) < 60) fx.bow(dt, FS.x, hullF.y, FS.z, FS.h, FS.v, 0, FS.v / 12); }
+  if (fisher.g.visible) { if (FS.v) { const tx = S3.x0 + FS.lane - FS.x, g0 = sec.z0 - FS.z; FS.h = ease(FS.h, g0 > 330 ? Math.atan2(tx * 1.2, 60) : 0, 1, dt); FS.x += Math.sin(FS.h) * FS.v * dt; FS.z -= Math.cos(FS.h) * FS.v * dt; if (g0 > 500) FS.v = ease(FS.v, .01, .6, dt); wake(FS.x, FS.z, FS.h, FS.v, FS.v / 9, dt); if (Math.hypot(FS.x - B.x, FS.z - B.z) < 60) fx.bow(dt, FS.x, hullF.y, FS.z, FS.h, FS.v, 0, FS.v / 12); }
     hullF.update(dt, FS.x, FS.z, FS.h, { trim: .014 * FS.v * FS.v }); fisher.g.position.set(FS.x, hullF.y, FS.z); fisher.g.rotation.set(hullF.pit, -FS.h, hullF.rol, 'YXZ'); fisher.sync(dt, G.t, wx - Math.sin(FS.h) * FS.v, wz + Math.cos(FS.h) * FS.v, opt.reduced ? 1 : 0); }
   const sw = boat.swing, end = sw.n[1].p; audio.boat(dt, { v: B.v, engine: Math.abs(dr) * .45 + cl(Math.abs(B.thr) / 4) * .3 + Math.abs(B.v) / vm * .25, helm: B.helm, wr: hull.wr, wp: hull.wp, rough: E.rough, wind: E.wind, lamp: own.on, swing: Math.hypot(end.x - sw.h.x, end.z - sw.h.z) });
   { const o = from(FS.x, FS.z); audio.other(fisher.g.visible ? cl(FS.v / 7) : 0, o.az, o.d); }
@@ -249,7 +252,7 @@ function step(dt) {
   moveBoat(dt); for (const q in E) E[q] = ease(E[q], q === 'exp' ? (own.on > .3 ? 1 : 1.75) : ET[q], ER[q], dt); E.rough = Math.max(0, E.rough);
   sea.rough = E.rough; sea.update(dt); surf(dt); fx.update(dt, 1 + 5 * E.wind);
   simT += dt; if (++nSim % simN === 0) { const t0 = performance.now(); waves.step(simT, B.x, B.z, stones); simT = 0; dirty = true; simMs = mix(simMs, performance.now() - t0, .05); if (simMs > 4.5 && simN < 3) { simN++; simMs = 2; } }   // the wave patch may skip frames on a slow processor: its steps stay exact at any length
-  if (sec !== S3) { LH.x = sec.x0 + 14; LH.z = B.z - 470; } else { LH.x = S3.x0 + S3.light[0]; LH.z = S3.z0 - S3.light[2]; } for (const q of HB.lampsQ) if (q.fade) q.lamp.reflect = ease(q.lamp.reflect, 0, 1.1, dt); if (LH.fade) LH.reflect = ease(LH.reflect, 0, .8, dt);
+  if (sec !== S3) { LH.x = sec.x0 + 14; LH.z = B.z - 470; } else { LH.x = S3.x0 + S3.light[0]; LH.z = S3.z0 - S3.light[2]; } for (const q of HB.lampsQ) if (q.fade) q.lamp.reflect = ease(q.lamp.reflect, 0, 1.1, dt); if (LH.fade) LH.reflect = ease(LH.reflect, 0, .8, dt); for (const l of FAR) l.reflect = ease(l.reflect, l.lie, 1.4, dt);
   HB.update(dt); for (const l of lamps) l.update(G.t, dt, G.reduced);
   for (const b of allB) if (b.g.visible) { const hit = b.bob(dt, G.t, waves), p = b.g.position; if (Math.abs(p.x - B.x) + Math.abs(p.z - B.z) < 40) waves.press(p.x, p.z, 1.5, (.03 - .10 * b.m.vy) * dt); if (hit && b.lamp.on > .4) { const h = heard(b.lamp), q = cl(.28 + hit * .8); audio.bell(h.gain * .5 * q, { ...h, id: allB.indexOf(b), hard: q }); } }
   audio.sea(E.rough, E.wind, E.clear);

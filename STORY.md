@@ -1,6 +1,6 @@
 # No Reflection: kịch bản mở rộng
 
-> Có spoiler toàn bộ. Mức 1 (toàn bộ lời thoại) đã có trong game từ bản 1.4. Mức 2 và 3 chưa làm.
+> Có spoiler toàn bộ. Mức 1 (lời thoại) có trong game từ bản 1.4, mức 2 (hình ảnh cho hai kết thúc) từ bản 1.5. Mức 3 chưa làm.
 > Giữ nguyên: twist chính (bạn là ngọn đèn không có bóng), hai kết thúc, một nút bấm, ba ngã rẽ.
 
 ## 1. Bản hiện tại còn mỏng ở đâu
@@ -156,7 +156,7 @@ Hai kéo co đều đến từ mẹ: **tình thương** (mở cửa) và **lời
 | sửa | Radio: Come home, Wren. | |
 | giữ | A window lights. Then another. / Someone rings a bell for you. | |
 | giữ | They are so glad. They wave, and call your name. | |
-| mới | Tam's lamp comes back. Nothing lies under it. | Đèn Tam sáng lại, không có bóng |
+| mới | Tam's lamp comes back. Nothing lies under it. | Thuyền Tam theo bạn vào bến, đậu cạnh bạn, đèn sáng mà mặt nước tối |
 | mới | Your mother does not wave. She looks at the water. | Bà biết cái giá và vẫn mở cửa |
 | sửa | No one else looks down. | Câu khép |
 
@@ -168,7 +168,7 @@ Hai kéo co đều đến từ mẹ: **tình thương** (mở cửa) và **lời
 | mới | That night, your light brought Tam home. | |
 | mới | Tonight, your dark does. | Hành động cứu em lặp lại, đảo ngược |
 | giữ | Behind you, the light blinks twice. | |
-| mới | Far out, other lights lie down on the water. | Haskel và những người khác được nghỉ |
+| mới | Far out, other lights lie down on the water. | Năm ngọn đèn, mỗi ngọn là một đèn giả ở ba ngã rẽ: in bóng xuống nước, nháy hai lần lần cuối, rồi tắt lần lượt |
 | mới | Radio: Goodnight, Wren. | Đồng hồ sang 02:14 |
 | giữ | And on the black water, for the first time, / there is a boat under yours. | Câu khép |
 
@@ -186,7 +186,7 @@ Không câu mới nào được nói đến bóng của **thuyền bạn** trư�
 | Mức | Việc | Đụng tới |
 |---|---|---|
 | 1. Chỉ chữ | Toàn bộ câu [mới] và [sửa], chỉnh thời gian chờ để không đè nhau | `src/main.js` |
-| 2. Nhỏ, đáng làm | Kết A: đưa thuyền Tam ra sau bạn, đèn sáng lại với `reflect = 0`. Kết B: vài đèn xa in bóng rồi tắt lần lượt. Cuộc gọi cũ có kiểu chữ mờ hơn | `src/main.js`, `src/style.css` |
+| 2. Nhỏ, đáng làm | Kết A: đưa thuyền Tam ra sau bạn, đèn sáng lại với `reflect = 0`. Kết B: vài đèn xa in bóng rồi tắt lần lượt. Cuộc gọi cũ có màu chữ bạc phai, khác màu hổ phách của tối nay | `src/main.js`, `src/style.css` |
 | 3. Nếu còn giờ | Thùng cá trôi ở ngã rẽ 2 ("The knot on it is one you tie."), tên khắc thật trên phao | `src/world.js`, `src/props.js` |
 
-Nhịp kể: khi thuyền sắp chạy vượt lời kể, máy tự nhẹ bớt (`G.gate` trong `src/main.js`), không bao giờ dừng hẳn. Đo bằng bot chạy hết ga: 4,7 phút (bản 1.3) lên 6,2 phút (bản 1.4). Lái chậm và hay dừng: khoảng 10 phút. Khi áp dụng cần sửa trang itch: thời lượng, cảnh báo nội dung (thêm "gia đình, chết đuối"), và phần khai báo AI, vì cốt truyện không còn chỉ do tác giả viết.
+Nhịp kể: khi thuyền sắp chạy vượt lời kể, máy tự nhẹ bớt (`G.gate` trong `src/main.js`), không bao giờ dừng hẳn. Đo bằng bot chạy hết ga: 4,7 phút (bản 1.3) lên hơn 6 phút. Lái chậm và hay dừng: khoảng 10 phút.
