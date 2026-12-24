@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { TAU, rng, cl } from './util.js';
 import { grit } from './water.js';
 import { Lamp } from './lamps.js';
-import { G as SU0, M, L, foam } from './surfaces.js';
+import { G as SU0, M, L, foam, surface } from './surfaces.js';
 import { Kit, v3, at, aim, sm, fb, box, beam, tube, rod, curve, lathe, torus, ball } from './kit.js';
 import { P, tint, light, tyre, crate, lash, heap, toGeo } from './props.js';
 import { rockMesh, NV } from './rocks.js';
@@ -65,8 +65,11 @@ function beaconGeo() {
 }
 const hexGlass = () => toGeo(lathe([[.318, -.27], [.318, .30]], 6, { flat: true, ph: .3 }));
 export function makeBeacon(scene) {
-  BG ??= [beaconGeo(), hexGlass()]; const g = new THREE.Group(); g.add(new THREE.Mesh(BG[0], M.solid)); const b = light(g, 0, LY, 0, 1.7, BG[1]); g.visible = false; scene.add(g);
-  return { g, lamp: new Lamp({ bulb: b, power: 1.15 }), place(x, z) { g.position.set(x, 0, z); g.visible = true; this.lamp.x = x; this.lamp.y = LY; this.lamp.z = z; }, real(v) { this.lamp.reflect = v ? 1 : 0; setLayer(g, v ? 0 : 1); } };
+  BG ??= [beaconGeo(), hexGlass()]; const g = new THREE.Group(), gone = { value: 0 }; g.add(new THREE.Mesh(BG[0], surface({ gone }))); const b = light(g, 0, LY, 0, 1.7, BG[1]), glow = g.children.slice(1); g.visible = false; scene.add(g);
+  return { g, lamp: new Lamp({ bulb: b, power: 1.15 }), left: false, place(x, z) { g.position.set(x, 0, z); g.visible = true; this.lamp.x = x; this.lamp.y = LY; this.lamp.z = z; this.back(); }, real(v) { this.lamp.reflect = v ? 1 : 0; setLayer(g, v ? 0 : 1); this.back(); },
+    // a false light leaves nothing behind: once its flame is out the tower goes too, and stays gone until the fork is set up again
+    get gone() { return gone.value >= 1; }, back() { this.left = false; gone.value = 0; for (const o of glow) o.visible = true; }, leave() { this.left = true; this.lamp.to = 0; },
+    fade(dt) { if (!this.left || this.gone || this.lamp.on > .25) return; gone.value = Math.min(1, gone.value + dt / 1.6); if (gone.value > .4) for (const o of glow) o.visible = false; if (this.gone) g.visible = false; } };
 }
 // ---------- bell buoy ----------
 let UG = null; const BY = 2.72;

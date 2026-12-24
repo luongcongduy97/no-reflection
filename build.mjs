@@ -6,6 +6,7 @@ const f = p => readFileSync(new URL(p, import.meta.url));
 const font = (dir, file) => f(`node_modules/@fontsource/${dir}/files/${file}`).toString('base64');
 const face = (fam, style, b64) => `@font-face{font-family:'${fam}';font-style:${style};font-weight:400;font-display:block;src:url(data:font/woff2;base64,${b64}) format('woff2')}`;
 const fonts = [
+  face('Forum', 'normal', font('forum', 'forum-latin-400-normal.woff2')),
   face('Libre Caslon Text', 'normal', font('libre-caslon-text', 'libre-caslon-text-latin-400-normal.woff2')),
   face('Libre Caslon Text', 'italic', font('libre-caslon-text', 'libre-caslon-text-latin-400-italic.woff2')),
   face('Cutive Mono', 'normal', font('cutive-mono', 'cutive-mono-latin-400-normal.woff2')),

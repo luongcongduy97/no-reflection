@@ -33,6 +33,7 @@ The code for these was written new for this game; the ideas come from open resea
 | Name | Version | License | Source |
 |---|---|---|---|
 | three.js | 0.188.0 | MIT | https://github.com/mrdoob/three.js |
+| Forum (title and menus) | via Fontsource | SIL Open Font License 1.1 | https://fonts.google.com/specimen/Forum |
 | Libre Caslon Text | via Fontsource | SIL Open Font License 1.1 | https://github.com/impallari/Libre-Caslon-Text |
 | Cutive Mono | via Fontsource | SIL Open Font License 1.1 | https://github.com/googlefonts/cutivemono |
 

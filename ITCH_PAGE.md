@@ -67,7 +67,7 @@ The code of this game was written with generative AI: **Claude (Anthropic)**, wo
 - Concept, story, rules and direction: luongcongduy97
 - Code: Claude (Anthropic), from the author's design
 - three.js 0.188.0, MIT License
-- Libre Caslon Text and Cutive Mono, SIL Open Font License 1.1
+- Forum, Libre Caslon Text and Cutive Mono, SIL Open Font License 1.1
 - The sound engine setup and the way the 3D models are assembled in code follow ideas from the author's earlier project "Aquarium Simulator". No content from it is used.
 
 Made for **The Light Blinks Twice** jam, December 2026.

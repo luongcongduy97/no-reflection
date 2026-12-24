@@ -83,17 +83,18 @@ export const foam = { value: 1 }, G = { uW: { value: sea.uw }, uTop: sea.uTop, t
 const NOISE = `vec3 nrSky(vec3 d,float r){float y=d.y+r*.25;vec3 c=mix(uSky,uZen,1.-exp(-max(y,0.)*2.2));float g=max(dot(d,vec3(-.551,.341,-.762)),0.);c+=vec3(.021,.034,.041)*(pow(g,mix(9.,3.,r))*1.6)*uGlow;return mix(c,uSky*.22,smoothstep(.06,-.22+r*-.3,d.y));}`;
 // tri: textures projected along the three axes (rocks have no uvs). lamp: the first point light is the boat's own lantern, and the boat stands in its own light
 // town: a uniform with the brightness of the street lamps, whose light is baked on the vertices (see Kit.build, glow)
-export function surface({ tri = false, lamp = false, town = null, side = THREE.FrontSide } = {}) {
-  const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0, side }); m.customProgramCacheKey = () => 'nr' + +tri + +lamp + +!!town;
+// gone: a uniform from 0 to 1 that dissolves the model grain by grain, without sorting or a second shader at the moment it starts
+export function surface({ tri = false, lamp = false, town = null, gone = null, side = THREE.FrontSide } = {}) {
+  const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0, side }); m.customProgramCacheKey = () => 'nr' + +tri + +lamp + +!!town + +!!gone;
   m.onBeforeCompile = q => {
-    Object.assign(q.uniforms, G, town && { uTown: town }, lamp && LAMP); const rep = (s, a, b) => { if (!s.includes(a)) throw new Error('shader chunk missing: ' + a); return s.replace(a, () => b); };
+    Object.assign(q.uniforms, G, town && { uTown: town }, gone && { uGone: gone }, lamp && LAMP); const rep = (s, a, b) => { if (!s.includes(a)) throw new Error('shader chunk missing: ' + a); return s.replace(a, () => b); };
     let v = q.vertexShader, f = q.fragmentShader;
     v = rep(v, '#include <common>', `#include <common>
 attribute vec4 aT,aS;varying float vSea;${GL_LINE}varying vec4 vT;varying vec3 vS,vWp,vWn;varying vec2 vQ;flat varying ivec2 vK;const float TS[${NL}]=${arr(TILE)};`);
     v = rep(v, '#include <project_vertex>', `#include <project_vertex>
 int fl=int(aS.x+.5);vK=ivec2(fl&31,fl>>5);vQ=uv/TS[vK.x];vT=vec4(aT.rgb*aT.rgb,aT.a);vS=aS.yzw/255.;vWp=(modelMatrix*vec4(transformed,1.)).xyz;vSea=vK.y>0?swellH(vWp.xz):0.;vWn=mat3(modelMatrix)*(objectNormal/vec3(dot(modelMatrix[0],modelMatrix[0]),dot(modelMatrix[1],modelMatrix[1]),dot(modelMatrix[2],modelMatrix[2])));`);
     f = rep(f, '#include <common>', `#include <common>
-precision highp sampler2DArray;uniform sampler2DArray tA,tN;varying float vSea;uniform float uTop,uFoam,uGlow${town ? ',uTown' : ''};uniform vec3 uSky,uZen;varying vec4 vT;varying vec3 vS,vWp,vWn;varying vec2 vQ;flat varying ivec2 vK;` + NOISE + (lamp ? `
+precision highp sampler2DArray;uniform sampler2DArray tA,tN;varying float vSea;uniform float uTop,uFoam,uGlow${town ? ',uTown' : ''}${gone ? ',uGone' : ''};uniform vec3 uSky,uZen;varying vec4 vT;varying vec3 vS,vWp,vWn;varying vec2 vQ;flat varying ivec2 vK;` + NOISE + (lamp ? `
 precision highp sampler2DShadow;uniform sampler2DShadow tLs;uniform mat4 uLm;uniform float uLk;
 float lampSee(vec3 p,float baked){vec4 q=uLm*vec4(p,1.);if(uLk<.5||q.w<.42)return uLk<.5?baked:1.;vec3 c=q.xyz/q.w;if(min(c.x,c.y)<.004||max(c.x,c.y)>.996)return baked;
  float a=6.2832*fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584)))),s=0.,w=(.0022+.0011*min(q.w,4.));for(int i=0;i<10;i++){float r=sqrt((float(i)+.5)*.1),t=a+float(i)*2.39996;s+=textureLod(tLs,vec3(c.xy+vec2(cos(t),sin(t))*r*w,c.z-.00035),0.);}return s*.1;}` : ''));
@@ -111,7 +112,7 @@ diffuseColor.rgb*=mix(1.,.46,wet);ro=mix(ro,.24+.25*Nm.a,wet*.85);ro=max(ro,min(
       : `{vec3 px=dFdx(-vViewPosition),py=dFdy(-vViewPosition);vec2 ux=dFdx(vQ),uy=dFdy(vQ);vec3 a=cross(py,normal),b=cross(normal,px),t=a*ux.x+b*uy.x,s=a*ux.y+b*uy.y;float d=max(dot(t,t),dot(s,s));if(d>1e-20){vec2 n=(Nm.xy*2.-1.)*inversesqrt(d);float z=sqrt(max(0.,1.-dot(Nm.xy*2.-1.,Nm.xy*2.-1.)));normal=normalize(t*n.x+s*n.y+normal*z);}}`);
     let lc = THREE.ShaderChunk.lights_fragment_begin; if (lamp) lc = rep(lc, 'getPointLightInfo( pointLight, geometryPosition, directLight );', 'getPointLightInfo( pointLight, geometryPosition, directLight );\n#if UNROLLED_LOOP_INDEX == 0\ndirectLight.color*=.05+.95*lampSee(vWp+normalize(vWn)*.022,cS.z);\n#endif');
     lc = rep(lc, '#if ( NUM_SPOT_LIGHTS > 0 ) && defined( RE_Direct )', 'vec3 warm=reflectedLight.directDiffuse;\n#if ( NUM_SPOT_LIGHTS > 0 ) && defined( RE_Direct )');   // what the lamps give, before moon and sky are added
-    f = rep(f, '#include <lights_fragment_begin>', lc + '\nradiance=1.5*nrSky(transformDirection2(reflect(-geometryViewDir,geometryNormal)),material.roughness);'); f = rep(f, 'void main() {', 'vec3 transformDirection2(vec3 d){return normalize((vec4(d,0.)*viewMatrix).xyz);}\nvoid main() {');
+    f = rep(f, '#include <lights_fragment_begin>', lc + '\nradiance=1.5*nrSky(transformDirection2(reflect(-geometryViewDir,geometryNormal)),material.roughness);'); f = rep(f, 'void main() {', 'vec3 transformDirection2(vec3 d){return normalize((vec4(d,0.)*viewMatrix).xyz);}\nvoid main() {' + (gone ? '\nif(uGone>0.&&fract(52.9829*fract(dot(floor(gl_FragCoord.xy),vec2(.06711,.00584))))<uGone)discard;' : ''));
     f = rep(f, '#include <lights_fragment_end>', `#include <lights_fragment_end>
 vec3 al=max(diffuseColor.rgb,vec3(1e-4)),dim=mix(vec3(dot(al,vec3(.3,.59,.11))),al,.38)/al;reflectedLight.directDiffuse=warm+(reflectedLight.directDiffuse-warm)*dim;reflectedLight.indirectDiffuse*=dim;   // eyes see little colour by moonlight: paint and wood only turn warm where a lamp reaches them
 reflectedLight.indirectDiffuse*=ao;reflectedLight.indirectSpecular*=ao*ao;reflectedLight.directDiffuse*=.3+.7*ao;reflectedLight.directSpecular*=ao;`);

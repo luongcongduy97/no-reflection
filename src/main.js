@@ -103,8 +103,9 @@ function light(f) { f.lit = true; f.b.forEach(b => { b.lamp.to = 1; }); blink(f.
 function deal(f) { let n; do n = Math.random() * f.xs.length | 0; while (f.last != null && n === f.last && f.xs.length > 2 && Math.random() < .7); f.last = f.tru = n; f.b.forEach((b, i) => b.real(i === n)); }
 function* fork(k, again) {
   const f = FK[k], w = G.wrong[k], far = f.ld - (k === 1 ? 85 : 60); LH.to = 0; G.gate = again ? far : f.bd + (k === 1 ? 0 : 15); if (!k && again && w === 1) recv('…Saltmere? Is that you, Saltmere?', 4);
+  also(function* () { yield () => D() > f.bd - 18; f.buoy.lamp.to = 1; }());   // lit as you come up to it, even while the calls are still going
   if (!again) { if (k === 1) adrift(f); for (const l of T0[k]) yield recv(l, 3.4); if (k === 1) { yield () => box.z > B.z - 24; yield cap('A fish crate adrift. The knot on it is one you tie.', 4.4); } }
-  yield () => D() > f.bd - 18; check({ ch: 'fork', i: k }); if (f.buoy.lamp.to < 1) f.buoy.lamp.to = 1;
+  yield () => D() > f.bd - 18; check({ ch: 'fork', i: k });
   if (!again) yield cap(['The lighthouse is gone. Fog took it.', 'Another buoy. The fog is thicker here.', 'The wind turns. The sea gets up.'][k], 3.2); G.gate = far;
   const s = G.sig; if (!f.lit) { hint(SPC(2) + ' to signal.', 60); yield () => G.sig > s || D() > f.bd + 40; hint('', 0); yield .9; light(f); yield 1.6; }
   also(function* () { while (f.lit) { yield 5.2; if (f.lit) blink(f.b.map(b => b.lamp), { loud: .75, strip: false }); } }());
@@ -114,16 +115,16 @@ function* fork(k, again) {
   G.gate = null; if (w >= 2) hint('Look at the water below each light. A real light lies on it.', 60); else if (w === 1 && k !== 1) hint('Look below the lights.', 8);
 }
 function* wrong(k, i) {
-  const f = FK[k]; G.ctrl = false; f.lit = false; G.wrong[k]++; hush(); f.b[i].lamp.rate = 6; f.b.forEach(b => { b.lamp.to = 0; }); ET.fogD = .05; audio.veil(1); yield .25; cap(G.wrong[k] > 1 ? 'Nothing under this one either.' : 'There was nothing under that light.', 2.6); yield .55; $('fade').classList.add('on'); yield 1.15;
+  const f = FK[k]; G.ctrl = false; f.lit = false; G.wrong[k]++; hush(); f.b[i].lamp.rate = 6; f.b.forEach((b, j) => { if (j === f.tru) b.lamp.to = 0; else b.leave(); }); ET.fogD = .05; audio.veil(1); yield .25; cap(G.wrong[k] > 1 ? 'Nothing under this one either.' : 'There was nothing under that light.', 2.6); yield .55; $('fade').classList.add('on'); yield 1.15;
   f.b[i].lamp.rate = 2.2; enter({ ch: 'fork', i: k }, true); yield 0;
 }
 function* right(k, i) {
-  const f = FK[k]; f.lit = false; f.done = true; hush(); side.length = 0; f.b.forEach((b, j) => { if (j !== i) b.lamp.to = 0; }); blink([f.b[i].lamp]);
+  const f = FK[k]; f.lit = false; f.done = true; hush(); side.length = 0; f.b.forEach((b, j) => { if (j !== i) b.leave(); }); blink([f.b[i].lamp]);
   G.gate = f.ld + 45; if (k === 2) roughAt(.1); yield .7; for (const l of T2[k]) yield l[0] === '…' ? recv(l, 3.4) : cap(l, 3.4); start(k < 2 ? 'fork' : 'act3', k + 1, true);
 }
 const roughAt = v => { ET.rough = v; };
 function* act3() {
-  Object.assign(ET, { fogD: .0028, stars: 1, rough: .0, wind: .1, haze: .55, lf: 1 / 620, veil: 1, clear: 1 }); LH.to = 1; audio.pad('still', .10, 4); quay(1); G.gate = 128; fisherAt(-19, 168, .5); fisher.lamp.to = 1;
+  Object.assign(ET, { fogD: .0028, stars: 1, rough: .0, wind: .1, haze: .55, lf: 1 / 620, veil: 1, clear: 1 }); LH.to = 1; audio.pad('still', .10, 4); quay(1); G.gate = 128; fisherAt(-19, 168, .5); fisher.lamp.to = 1; also(function* () { yield () => D() > S3B[0][1] - 12; cb[0].lamp.to = 1; }());
   yield 1.5; yield cap('The fog lets go of the water.', 3.6); yield () => D() > 26; blink([LH, cb[0].lamp]); cb[0].lamp.to = 1; yield 2.4; yield cap('The harbor answers.', 3); yield cap('You had not signaled yet.', 3.8);
   let asked = 0; also(function* () { yield signalled(); yield 2.2; asked = 1; }()); const none = function* () { if (asked === 1) { asked = 2; yield cap('No answer.', 2.6); } };   // you may signal at any time; the silence is noticed at the next gap in the story
   yield () => D() > S3B[0][1] - 8; check({ ch: 'act3', i: 0 }); cb[1].lamp.to = 1; cb[2].lamp.to = 1;
@@ -161,12 +162,12 @@ function* endB() {   // you keep the channel dark, somebody else gets home, and 
 }
 function quay(v) { HB.lampsQ.forEach(q => { q.lamp.to = v; q.fade = 0; q.lamp.reflect = 1; }); LH.fade = 0; LH.reflect = 1; }
 function adrift(f) { const q = B.x - f.s.x0; box.place(Math.abs(q) < 9 ? f.s.x0 + q * .3 + 3.6 : B.x - 3.6 * Math.sign(q), f.s.z0 - Math.max(D() + 26, f.bd - 4), -.45); }   // just before the buoy, where you come upon it as the calls end
-function farOut() { cb[0].lamp.to = cb[1].lamp.to = 0; [[-36, 165], [42, 145], [-24, 140], [58, 175], [-2, 150]].forEach(([x, d], i) => { const l = FAR[i]; l.x = S3.x0 + x; l.z = S3.z0 - d; l.lie = l.reflect = 0; l.to = 1; }); }   // back down the channel, the way you came
+function farOut() { for (const b of [cb[0], cb[1]]) { b.lamp.to = 0; also(function* () { yield () => b.lamp.on < .02; b.g.visible = false; }()); } [[-36, 165], [42, 145], [-24, 140], [58, 175], [-2, 150]].forEach(([x, d], i) => { const l = FAR[i]; l.x = S3.x0 + x; l.z = S3.z0 - d; l.lie = l.reflect = 0; l.to = 1; }); }   // back down the channel, the way you came
 function fisherAt(x, d, h) { FS.lane = 0; fisher.lamp.reflect = 1; FS.x = S3.x0 + x; FS.z = S3.z0 - d; FS.h = h; FS.v = 0; FS.on = true; fisher.g.visible = true; hullF.reset(); fisher.reset(); }
 // ---------- chapters ----------
 function world(ch, i) {   // which places exist right now
   const on = ch === 'start' || ch === 'title' ? [0, 1] : ch === 'fork' ? [i, i + 1, i + 2] : [3, 4]; secs.forEach((s, j) => { s.g.visible = on.includes(j) && !!(j < 2 || s.set); });
-  FK.forEach((f, j) => { const v = on.includes(j + 1) && !!f.s.set; f.buoy.g.visible = v; f.b.forEach(b => { b.g.visible = v; if (!b.g.visible) { b.lamp.to = b.lamp.on = 0; } }); if (!f.buoy.g.visible) f.buoy.lamp.to = f.buoy.lamp.on = 0; });
+  FK.forEach((f, j) => { const v = on.includes(j + 1) && !!f.s.set; f.buoy.g.visible = v; f.b.forEach(b => { b.g.visible = v && !b.gone; if (!b.g.visible) { b.lamp.to = b.lamp.on = 0; } }); if (!f.buoy.g.visible) f.buoy.lamp.to = f.buoy.lamp.on = 0; });
   sb.forEach(b => { b.g.visible = on[0] === 0; if (!b.g.visible) b.lamp.to = b.lamp.on = 0; }); cb.forEach(b => { b.g.visible = on.includes(4) && !!S3.set; if (!b.g.visible) b.lamp.to = b.lamp.on = 0; }); if (!on.includes(4)) { fisher.g.visible = FS.on = false; fisher.lamp.to = fisher.lamp.on = 0; HB.lampsQ.forEach(q => { q.lamp.to = q.lamp.on = 0; }); }
 }
 function placeFork(k, x, z) { const f = FK[k]; f.s.place(x, z); f.s.set = true; f.b.forEach((b, i) => b.place(x + f.xs[i], z - f.ld)); f.buoy.place(x, z - f.bd); }
@@ -259,7 +260,7 @@ function step(dt) {
   sea.rough = E.rough; sea.update(dt); surf(dt); fx.update(dt, 1 + 5 * E.wind);
   simT += dt; if (++nSim % simN === 0) { const t0 = performance.now(); waves.step(simT, B.x, B.z, stones); simT = 0; dirty = true; simMs = mix(simMs, performance.now() - t0, .05); if (simMs > 4.5 && simN < 3) { simN++; simMs = 2; } }   // the wave patch may skip frames on a slow processor: its steps stay exact at any length
   if (sec !== S3) { LH.x = sec.x0 + 14; LH.z = B.z - 470; } else { LH.x = S3.x0 + S3.light[0]; LH.z = S3.z0 - S3.light[2]; } for (const q of HB.lampsQ) if (q.fade) q.lamp.reflect = ease(q.lamp.reflect, 0, 1.1, dt); if (LH.fade) LH.reflect = ease(LH.reflect, 0, .8, dt); for (const l of FAR) l.reflect = ease(l.reflect, l.lie, 1.4, dt);
-  HB.update(dt); for (const l of lamps) l.update(G.t, dt, G.reduced);
+  HB.update(dt); for (const l of lamps) l.update(G.t, dt, G.reduced); for (const f of FK) for (const b of f.b) b.fade(dt);
   for (const b of allB) if (b.g.visible) { const hit = b.bob(dt, G.t, waves), p = b.g.position; if (Math.abs(p.x - B.x) + Math.abs(p.z - B.z) < 40) waves.press(p.x, p.z, 1.5, (.03 - .10 * b.m.vy) * dt); if (hit && b.lamp.on > .4) { const h = heard(b.lamp), q = cl(.28 + hit * .8); audio.bell(h.gain * .5 * q, { ...h, id: allB.indexOf(b), hard: q }); } }
   if (box.g.visible) box.bob(dt, G.t, waves);
   audio.sea(E.rough, E.wind, E.clear);
